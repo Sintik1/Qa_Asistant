@@ -136,6 +136,10 @@ def _build_repositories(
 ) -> tuple[object, object, object, object, object | None, object | None, object, object, str]:
     """Return docs/runs/cases/settings/doc_chunks/case_chunks/prompts/templates + persist mode."""
     backend = (os.getenv("PERSIST_BACKEND") or "auto").strip().lower()
+    if backend == "sqlite":
+        from infrastructure.sqlite_store import open_sqlite_repositories
+
+        return open_sqlite_repositories()
     if testing or backend == "memory":
         return (*_memory_repositories(), "memory")
 
@@ -169,6 +173,10 @@ def _render_page_error(message: str, cause: str | None, status: int):
 def _load_page_user(testing: bool) -> None:
     """HTML pages use the Flask session. API routes keep the Bearer header."""
     token = str(session.get("access_token") or "").strip()
+    if token.startswith("local:"):
+        g.user_id = token.split(":", 1)[1]
+        g.user_email = session.get("email")
+        return
     if token:
         try:
             user = verify_supabase_access_token(token)

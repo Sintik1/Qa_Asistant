@@ -1085,6 +1085,18 @@ curl -s -X PUT http://127.0.0.1:5001/api/ai/provider \
 
 ---
 
+### 5.29. SQLite вместо Supabase на закрытом ПК ([#67](https://github.com/Sintik1/Qa_Asistant/issues/67))
+
+**Промпт:** сделай, чтобы на другой машине работало через SQLite, и смигрируй туда всё из Supabase.
+
+**Результат:** `PERSIST_BACKEND=sqlite` пишет документы, прогоны, кейсы, настройки, промпты, шаблоны и чанки RAG в `data/local.db`. Поиск — косинус в процессе, без pgvector. Вход сверяет пароль в этой базе и не вызывает Supabase Auth. Файлы требований читаются из `uploads/documents`. Leopold остаётся провайдером генерации, если он задан в `.env`. На Mac с доступом к Supabase режим `auto` не менялся.
+
+Выгрузка: `python scripts/migrate_supabase_to_sqlite.py`. На 2026-12-14 в файл попали profiles 4, documents 17, runs 10, test_cases 20, prompts 4, templates 1, document_chunks 54, case_chunks 3. Текст документов скачан для 10 из 17. Пароли Supabase не переносятся: на той машине задают `LOCAL_AUTH_EMAIL` (например `vsentyakov@yandex.ru`) и новый `LOCAL_AUTH_PASSWORD`.
+
+Проверка на копии `data/local.db`: вход `demo.reviewer@qatest.local`, главная показывает 3 промпта и шаблон «Подключение тарифа», CSV прогона из 4 кейсов, чат находит фрагмент «Протоколы собраний», health `persist=sqlite` и провайдер Leopold. Текст есть у 12 документов. У `requirements.md` нет ни файла, ни чанков — восстановить нечего. Страницы Confluence, которые лежали по пути `confluence/…`, записаны в `uploads/documents`, чтобы генерация их читала.
+
+---
+
 ## 6. Журнал шагов ДЗ
 
 | Шаг ДЗ | Тема | Issue | Статус | Примечание |
@@ -1134,7 +1146,9 @@ curl -s -X PUT http://127.0.0.1:5001/api/ai/provider \
 | — | Фон и блоки промптов/шаблонов | [#64](https://github.com/Sintik1/Qa_Asistant/issues/64) | done (awaiting OK) | белый фон, градиент шапки, карточки библиотеки; → §5.26 |
 | — | Файл не попадает в промпт | [#65](https://github.com/Sintik1/Qa_Asistant/issues/65) | done (awaiting OK) | `POST /extract-text` вставляет текст сразу; → §5.27 |
 | — | Шаблон затирает промпт | [#66](https://github.com/Sintik1/Qa_Asistant/issues/66) | done (awaiting OK) | шаблон дописывается в конец или заменяет маркер; → §5.28 |
+| — | SQLite для закрытого ПК | [#67](https://github.com/Sintik1/Qa_Asistant/issues/67) | done (awaiting OK) | выгрузка Supabase в `data/local.db`; локальный вход; → §5.29 |
+| — | Регресс после SQLite | [#68](https://github.com/Sintik1/Qa_Asistant/issues/68) | done (awaiting OK) | Pytest 192; Vitest/build нет Node |
 
 ---
 
-_Последнее обновление: 2026-12-09 — шаблон не затирает промпт [#66](https://github.com/Sintik1/Qa_Asistant/issues/66)._
+_Последнее обновление: 2026-12-14 — SQLite для закрытого ПК [#67](https://github.com/Sintik1/Qa_Asistant/issues/67)._

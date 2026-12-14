@@ -10,7 +10,11 @@ from core.errors import AppError
 
 
 def login_with_password(email: str, password: str) -> tuple[str, str]:
-    """Return ``(access_token, email)`` from Supabase password grant."""
+    """Return ``(access_token, email)`` from Supabase, or from SQLite when that backend is on."""
+    if (os.getenv("PERSIST_BACKEND") or "").strip().lower() == "sqlite":
+        from infrastructure.sqlite_store import login_local
+
+        return login_local(email, password)
     base = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     anon = os.getenv("SUPABASE_ANON_KEY", "").strip()
     if not base or not anon:

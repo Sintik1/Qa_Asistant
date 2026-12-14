@@ -144,7 +144,7 @@ cp qa-assistant/.env.example qa-assistant/.env.local
 | `SUPABASE_SERVICE_ROLE_KEY` | Flask only | Storage / admin — **никогда** во frontend |
 | `CORS_ORIGINS` | Flask | whitelist Vite (`localhost` и `127.0.0.1`) |
 | `AI_PROVIDER` | Flask | `ollama` (учёба) или `leopold` |
-| `PERSIST_BACKEND` | Flask | `auto` или `supabase` для записи в БД |
+| `PERSIST_BACKEND` | Flask | `auto` / `supabase` / `memory` / `sqlite` |
 
 Полный список — в `.env.example` и `backend_documentation.md` §2.3.
 
@@ -173,6 +173,8 @@ python run.py
 ```
 
 Браузер: **http://127.0.0.1:5001/login** — вход, генерация, чат, анализ логов, настройки.
+
+Компьютер без доступа к Supabase: `PERSIST_BACKEND=sqlite`, `LOCAL_AUTH_EMAIL`, `LOCAL_AUTH_PASSWORD`. Файл базы — `data/local.db` (его копируют отдельно, в Git он не входит). Выгрузка с этого Mac: `python scripts/migrate_supabase_to_sqlite.py`. Генерация по-прежнему может идти в Leopold. Подробности: `backend_documentation.md` §5.29.
 
 Проверка: http://127.0.0.1:5001/api/health  
 Ожидание: `"status":"ok"`, `"api":"qa-assistant"`, `"persist":"supabase"` (при настроенных ключах), блоки `"ai"` и `"checks"`.  

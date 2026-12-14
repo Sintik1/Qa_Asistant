@@ -98,6 +98,8 @@
 86. Фон страницы и блоки промптов/шаблонов — **done (awaiting OK)** (см. [#64](https://github.com/Sintik1/Qa_Asistant/issues/64); белый фон, шапка фиолетово-оранжевая; «Управление промтами» и «Управление шаблонами»; Backend → `backend_documentation.md` §5.26 / §6)
 87. Выбранный файл сразу попадает в промпт — **done (awaiting OK)** (см. [#65](https://github.com/Sintik1/Qa_Asistant/issues/65); пустое поле заполняется текстом, маркер заменяется; Backend → `backend_documentation.md` §5.27 / §6)
 88. Шаблон больше не затирает промпт — **done (awaiting OK)** (см. [#66](https://github.com/Sintik1/Qa_Asistant/issues/66); маркер заменяется, без маркера шаблон дописывается в конец; Backend → `backend_documentation.md` §5.28 / §6)
+89. SQLite для компьютера без Supabase — **done (awaiting OK)** (см. [#67](https://github.com/Sintik1/Qa_Asistant/issues/67); выгрузка строк и текста документов; локальный пароль; Backend → `backend_documentation.md` §5.29 / §6)
+90. Полный регресс после SQLite — **done (awaiting OK)** (см. [#68](https://github.com/Sintik1/Qa_Asistant/issues/68); Pytest **192** при `PERSIST_BACKEND=memory` и `EMBEDDING_PROVIDER=hash`; Ruff check чистый; format drift в 6 файлах; Node на этой машине нет, Vitest и сборка не запускались)
 
 Правило процесса: не переходить к следующему шагу без согласования пользователя; при неоднозначности — уточнять, не додумывать. На **каждой** стадии обязательно: GitHub Issue + обновление этого отчёта (`.cursorrules` §10–11 + `.cursor/rules/process-tracking.mdc` with `alwaysApply: true`). На **шагах backend ДЗ** дополнительно — `backend_documentation.md` (§12); остальные правила разработки (архитектура, тесты, API, секреты, scope ТЗ/Figma) **не ослабляются**.
 
@@ -171,6 +173,8 @@
 | Сверка вёрстки с экраном React | Белый фон и шапка `#7c3aed → #f97316`. Карточки библиотеки с оранжевой полосой, фиолетовой и зелёной кнопками ([#64](https://github.com/Sintik1/Qa_Asistant/issues/64)) |
 | Текст файла в промпт при выборе | `POST /extract-text` читает файл и возвращает промпт: маркер заменён или текст добавлен, если маркера нет ([#65](https://github.com/Sintik1/Qa_Asistant/issues/65)) |
 | Шаблон дописывается, а не заменяет промпт | «Использовать» не перезагружает страницу. Маркер шаблона заменяется, иначе текст шаблона идёт в конец ([#66](https://github.com/Sintik1/Qa_Asistant/issues/66)) |
+| Закрытый ПК без сети до Supabase | `PERSIST_BACKEND=sqlite`, пароль в `local_users`, RAG-косинус по векторам в файле. Leopold не отключается ([#67](https://github.com/Sintik1/Qa_Asistant/issues/67)) |
+| Регресс как в CI | Pytest с `PERSIST_BACKEND=memory` и `EMBEDDING_PROVIDER=hash`, иначе живой Ollama на macOS 13 даёт abort trap ([#68](https://github.com/Sintik1/Qa_Asistant/issues/68)) |
 
 ---
 
@@ -896,6 +900,18 @@
 
 **Результат:** Issue [#66](https://github.com/Sintik1/Qa_Asistant/issues/66). «Использовать» у шаблона больше не открывает страницу заново. Если в промпте есть маркер шаблона, меняется только он. Если маркера нет, шаблон дописывается в конец, а уже набранный текст остаётся.
 
+### Промпт: SQLite на другой машине
+
+**Запрос:** сделай, чтобы работало через SQLite для другой машины, и смигрируй всё из Supabase туда.
+
+**Результат:** Issue [#67](https://github.com/Sintik1/Qa_Asistant/issues/67). `scripts/migrate_supabase_to_sqlite.py` записал `data/local.db`: 17 документов, 20 кейсов, 54 чанка документов, 4 пользователя. Вход на sqlite-бэкенде не ходит в Supabase. Pytest `tests/test_sqlite_store.py`: 3 passed.
+
+### Промпт: полный регресс
+
+**Запрос:** полный регресс проведи.
+
+**Результат:** Issue [#68](https://github.com/Sintik1/Qa_Asistant/issues/68). Pytest без Selenium: 192 passed. Ruff check чистый. `ruff format --check` показывает 6 файлов. Vitest и сборка не запускались: на этом Mac нет Node.
+
 ---
 
 ## 4. Проблемы и решения
@@ -1017,11 +1033,15 @@
 | Серый фон и тёмное меню, нет блоков библиотеки | Страницы Flask не повторяли экран React: фон `#f4f6f8`, шапка `#12324d`, промпты и шаблоны только в API ([#64](https://github.com/Sintik1/Qa_Asistant/issues/64)) |
 | Выбранный файл не появляется в промпте | Подстановка была только при нажатии «Сгенерировать» и только при наличии маркера. Теперь текст вставляется сразу после выбора файла ([#65](https://github.com/Sintik1/Qa_Asistant/issues/65)) |
 | Шаблон стирает промпт | «Использовать» перезагружало страницу и оставляло в поле только шаблон. Теперь прежний текст сохраняется ([#66](https://github.com/Sintik1/Qa_Asistant/issues/66)) |
+| На рабочем ПК Python не открывает Supabase | Данные и вход перенесены в SQLite. Пароль задаётся локально, генерация остаётся на Leopold ([#67](https://github.com/Sintik1/Qa_Asistant/issues/67)) |
+| Первый прогон Pytest: 16 падений на эмбеддинге | В окружении остался `EMBEDDING_PROVIDER=ollama`. Повтор с переменными CI: 192 passed ([#68](https://github.com/Sintik1/Qa_Asistant/issues/68)) |
 
 ---
 
 ## 5. Выводы и рекомендации
 
+0zj. Регресс бэкенда зелёный: Pytest 192 при memory и hash-эмбеддингах. Ruff check без замечаний. Формат расходится в 6 файлах, включая новый `sqlite_store.py`. Vitest и сборка на этом Mac не запускались: Node не установлен ([#68](https://github.com/Sintik1/Qa_Asistant/issues/68)).
+0zi. Закрытый компьютер работает с файлом `data/local.db` и локальным паролем. Supabase на этой машине не вызывается. Leopold для генерации остаётся ([#67](https://github.com/Sintik1/Qa_Asistant/issues/67)).
 0zh. Шаблон добавляется в промпт и не стирает текст, который уже был в поле ([#66](https://github.com/Sintik1/Qa_Asistant/issues/66)).
 0zg. Файл, выбранный на главной, сразу попадает в промпт: на место маркера или в пустое поле ([#65](https://github.com/Sintik1/Qa_Asistant/issues/65)).
 0zf. Главная страница снова на белом фоне с фиолетово-оранжевой шапкой. Промпты и шаблоны добавляются карточками на этой же странице ([#64](https://github.com/Sintik1/Qa_Asistant/issues/64)).
@@ -1183,6 +1203,8 @@
 | Фон и блоки промптов/шаблонов | [#64](https://github.com/Sintik1/Qa_Asistant/issues/64) | done (awaiting OK): белый фон, градиент шапки, карточки библиотеки; pytest страниц 20; → `backend_documentation.md` §5.26 |
 | Файл не попадает в промпт | [#65](https://github.com/Sintik1/Qa_Asistant/issues/65) | done (awaiting OK): `POST /extract-text` вставляет текст сразу; pytest страниц 21; → `backend_documentation.md` §5.27 |
 | Шаблон затирает промпт | [#66](https://github.com/Sintik1/Qa_Asistant/issues/66) | done (awaiting OK): шаблон дописывается или заменяет только маркер; pytest 32; → `backend_documentation.md` §5.28 |
+| SQLite для закрытого ПК | [#67](https://github.com/Sintik1/Qa_Asistant/issues/67) | done (awaiting OK): выгрузка и проверка копии базы: вход, библиотека, CSV, RAG-чат, страницы; нет текста только у `requirements.md`; → `backend_documentation.md` §5.29 |
+| Полный регресс после SQLite | [#68](https://github.com/Sintik1/Qa_Asistant/issues/68) | done (awaiting OK): Pytest 192; Ruff check ok; format 6 файлов; Vitest/build не запущены — нет Node |
 
 ---
 

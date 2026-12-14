@@ -50,3 +50,6 @@ qa-assistant-dist.zip
 
 # Runtime uploads / debug artifacts
 uploads/
+
+# Local SQLite export (copy to the offline PC; do not commit)
+data/*.db

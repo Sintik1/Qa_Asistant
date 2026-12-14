@@ -148,7 +148,7 @@ class SupabaseDocumentStorage:
 def build_document_storage(*, testing: bool = False) -> DocumentStorage:
     root = Path(os.getenv("UPLOADS_DIR", "uploads")) / "documents"
     local = LocalDocumentStorage(root=root)
-    if testing:
+    if testing or (os.getenv("PERSIST_BACKEND") or "").strip().lower() == "sqlite":
         return local
 
     url = (os.getenv("SUPABASE_URL") or "").strip()
