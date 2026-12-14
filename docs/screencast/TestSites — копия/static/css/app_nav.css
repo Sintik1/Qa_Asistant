@@ -1,0 +1,74 @@
+.app-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    background-color: #f3f0ff;
+    border-bottom: 2px solid #e0d4ff;
+    padding: 0 12px;
+}
+
+.app-nav-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5a4a7a;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+    white-space: nowrap;
+}
+
+.app-nav-tab:hover:not(.disabled) {
+    color: #8A2BE2;
+    background-color: rgba(138, 43, 226, 0.06);
+}
+
+.app-nav-tab.active {
+    color: #8A2BE2;
+    border-bottom-color: #FF8C00;
+    background-color: #fff;
+}
+
+.app-nav-tab.disabled {
+    color: #aaa;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+.page-title {
+    margin: 0 0 8px 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: #333;
+}
+
+.page-subtitle {
+    margin: 0 0 24px 0;
+    font-size: 14px;
+    color: #666;
+    line-height: 1.5;
+}
+
+.placeholder-card {
+    border: 2px dashed #d0c4f0;
+    border-radius: 10px;
+    padding: 32px 24px;
+    background-color: #faf8ff;
+    text-align: center;
+}
+
+.placeholder-card h3 {
+    margin: 0 0 10px 0;
+    color: #8A2BE2;
+    font-size: 18px;
+}
+
+.placeholder-card p {
+    margin: 0;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.6;
+}

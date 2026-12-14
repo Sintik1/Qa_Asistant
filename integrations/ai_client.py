@@ -8,6 +8,7 @@ from typing import Any, Protocol
 
 import httpx
 
+from core.error_cause import describe_response, describe_upstream_error
 from core.errors import AppError
 
 LEOPOLD_DEFAULT_MODEL = "Qwen/Qwen3-Next-80B-A3B-Instruct-FP8"
@@ -65,21 +66,25 @@ class OpenAICompatibleClient:
         try:
             with httpx.Client(timeout=self.settings.timeout_sec) as client:
                 response = client.post(self.settings.api_url, headers=headers, json=payload)
-        except httpx.ConnectError as exc:
-            raise AppError(code="API_UNAVAILABLE", status_code=502) from exc
-        except httpx.TimeoutException as exc:
-            raise AppError(code="API_UNAVAILABLE", status_code=502) from exc
         except httpx.HTTPError as exc:
-            raise AppError(code="API_UNAVAILABLE", status_code=502) from exc
+            raise AppError(
+                code="API_UNAVAILABLE",
+                status_code=502,
+                cause=describe_upstream_error(exc),
+            ) from exc
 
         if response.status_code == 401:
-            raise AppError(code="INVALID_TOKEN", status_code=401)
+            raise AppError(code="INVALID_TOKEN", status_code=401, cause=describe_response(response))
         if response.status_code == 429:
-            raise AppError(code="API_429", status_code=429)
+            raise AppError(code="API_429", status_code=429, cause=describe_response(response))
         if response.status_code == 503:
-            raise AppError(code="API_503", status_code=503)
+            raise AppError(code="API_503", status_code=503, cause=describe_response(response))
         if response.status_code >= 400:
-            raise AppError(code="API_UNAVAILABLE", status_code=502)
+            raise AppError(
+                code="API_UNAVAILABLE",
+                status_code=502,
+                cause=describe_response(response),
+            )
 
         data = response.json()
         content = data.get("choices", [{}])[0].get("message", {}).get("content", "")

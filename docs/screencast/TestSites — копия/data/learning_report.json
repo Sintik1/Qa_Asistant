@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-07-07T15:48:26.868086",
+  "trigger": "confirm",
+  "before_examples": 2,
+  "after_examples": 1,
+  "before_anti_examples": 0,
+  "after_anti_examples": 0,
+  "removed_low_quality": 0,
+  "removed_old": 0,
+  "removed_duplicates": 1,
+  "average_success_rate": 1.0,
+  "category_counts": {
+    "BDD": 0,
+    "API": 0,
+    "Security": 0,
+    "Traditional": 1
+  },
+  "recommendations": [
+    "Мало Security-кейсов. Добавьте промт с фокусом на уязвимости и негативные сценарии."
+  ],
+  "quality_score_10": 10.0
+}

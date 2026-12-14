@@ -1,4 +1,4 @@
-"""Auth page Page Object — Fluent API."""
+"""Login page Page Object for the Flask templates."""
 
 from __future__ import annotations
 
@@ -12,18 +12,18 @@ from .base_page import BasePage
 
 
 class AuthPage(BasePage):
-    EMAIL = (By.ID, "auth-email")
-    PASSWORD = (By.ID, "auth-password")
+    EMAIL = (By.ID, "email")
+    PASSWORD = (By.ID, "password")
     SUBMIT = (By.XPATH, "//button[@type='submit' and contains(., 'Войти')]")
-    HOME_NAV = (By.LINK_TEXT, "Написание тест-кейсов")
-    TASK_NAME = (By.ID, "task-name")
+    HOME_NAV = (By.ID, "nav-home")
+    TASK_NAME = (By.ID, "task_name")
 
-    def open_auth(self) -> "AuthPage":
-        self.open("/auth")
+    def open_auth(self) -> AuthPage:
+        self.open("/login")
         self.wait_visible(self.EMAIL)
         return self
 
-    def login(self, email: str, password: str) -> "AuthPage":
+    def login(self, email: str, password: str) -> AuthPage:
         last_err: Exception | None = None
         for _ in range(3):
             self.fill(self.EMAIL, email)
@@ -31,10 +31,7 @@ class AuthPage(BasePage):
             self.wait_clickable(self.SUBMIT).click()
             try:
                 WebDriverWait(self.driver, 20).until(
-                    EC.any_of(
-                        EC.visibility_of_element_located(self.TASK_NAME),
-                        EC.visibility_of_element_located(self.HOME_NAV),
-                    )
+                    EC.visibility_of_element_located(self.TASK_NAME),
                 )
                 return self
             except Exception as exc:  # noqa: BLE001 — retry login on Auth/network flake
@@ -43,26 +40,24 @@ class AuthPage(BasePage):
             raise last_err
         return self
 
-    def ensure_logged_in(self) -> "AuthPage":
-        email = os.environ.get("E2E_EMAIL", "demo.reviewer@qatest.local")
-        password = os.environ.get("E2E_PASSWORD", "DemoReviewer-2026!")
-        self.open("/")
-        WebDriverWait(self.driver, 25).until(
-            EC.any_of(
-                EC.visibility_of_element_located(self.EMAIL),
-                EC.visibility_of_element_located(self.TASK_NAME),
-                EC.visibility_of_element_located(self.HOME_NAV),
-            )
-        )
-        if self._on_auth() and not self.driver.find_elements(*self.TASK_NAME):
-            self.login(email, password)
-        WebDriverWait(self.driver, 25).until(
-            EC.visibility_of_element_located(self.TASK_NAME),
-        )
+    def login_via_test_hook(self) -> AuthPage:
+        self.open("/e2e-login")
+        self.wait_visible(self.TASK_NAME)
         return self
 
-    def _on_auth(self) -> bool:
-        try:
-            return bool(self.driver.find_elements(*self.EMAIL))
-        except Exception:
-            return False
+    def ensure_logged_in(self) -> AuthPage:
+        if os.environ.get("QA_ASSISTANT_BASE_URL"):
+            email = os.environ.get("E2E_EMAIL", "demo.reviewer@qatest.local")
+            password = os.environ.get("E2E_PASSWORD", "DemoReviewer-2026!")
+            self.open("/")
+            WebDriverWait(self.driver, 25).until(
+                EC.any_of(
+                    EC.visibility_of_element_located(self.EMAIL),
+                    EC.visibility_of_element_located(self.TASK_NAME),
+                )
+            )
+            if self.driver.find_elements(*self.EMAIL) and not self.driver.find_elements(*self.TASK_NAME):
+                self.login(email, password)
+            self.wait_visible(self.TASK_NAME)
+            return self
+        return self.login_via_test_hook()

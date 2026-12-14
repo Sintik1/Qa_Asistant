@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 
+from core.error_cause import describe_response, describe_upstream_error
 from core.errors import AppError
 from integrations.ai_client import LEOPOLD_DEFAULT_MODEL, AiSettings
 
@@ -188,9 +189,17 @@ class LeopoldNativeClient:
                         if attempt < max_attempts:
                             time.sleep(min(2, attempt) + random.random() * 0.01)
                             continue
-                        raise AppError(code="API_UNAVAILABLE", status_code=502) from exc
+                        raise AppError(
+                            code="API_UNAVAILABLE",
+                            status_code=502,
+                            cause=describe_upstream_error(exc),
+                        ) from exc
                     except httpx.HTTPError as exc:
-                        raise AppError(code="API_UNAVAILABLE", status_code=502) from exc
+                        raise AppError(
+                            code="API_UNAVAILABLE",
+                            status_code=502,
+                            cause=describe_upstream_error(exc),
+                        ) from exc
 
                     if response.status_code in {502, 503, 504} and attempt < max_attempts:
                         time.sleep(min(2, attempt) + random.random() * 0.01)
@@ -200,15 +209,19 @@ class LeopoldNativeClient:
             raise
 
         if response is None:
-            raise AppError(code="API_UNAVAILABLE", status_code=502)
+            raise AppError(code="API_UNAVAILABLE", status_code=502, cause="Leopold не прислал ответ.")
         if response.status_code == 401:
-            raise AppError(code="INVALID_TOKEN", status_code=401)
+            raise AppError(code="INVALID_TOKEN", status_code=401, cause=describe_response(response))
         if response.status_code == 429:
-            raise AppError(code="API_429", status_code=429)
+            raise AppError(code="API_429", status_code=429, cause=describe_response(response))
         if response.status_code == 503:
-            raise AppError(code="API_503", status_code=503)
+            raise AppError(code="API_503", status_code=503, cause=describe_response(response))
         if response.status_code >= 400:
-            raise AppError(code="API_UNAVAILABLE", status_code=502)
+            raise AppError(
+                code="API_UNAVAILABLE",
+                status_code=502,
+                cause=describe_response(response),
+            )
 
         try:
             data = response.json()

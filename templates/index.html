@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Генерация — QA Assistant{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Написание тест-кейсов</h1>
+  <p class="muted">Генерация тест-кейсов из документов ФД/HLD с помощью нейросети.</p>
+  {% include "partials/error_alert.html" %}
+  <form method="post" action="{{ url_for('ui.generate') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="requirements">Файл требований</label>
+    <input id="requirements" name="requirements" type="file" accept=".md,.pdf,.docx,.doc" required>
+    <label for="task_name">Название задачи</label>
+    <input id="task_name" name="task_name" type="text" value="{{ task_name }}">
+    <label for="prompt">Промпт</label>
+    <textarea id="prompt" name="prompt">{{ prompt }}</textarea>
+    <p id="prompt-note" class="muted" hidden></p>
+    <label for="template_text">Текст шаблона</label>
+    <textarea id="template_text" name="template_text">{{ template_text }}</textarea>
+    <input type="hidden" name="selected_template_id" value="{{ selected_template_id }}">
+    <label for="template_file">Или файл шаблона</label>
+    <input id="template_file" name="template_file" type="file" accept=".md,.pdf,.docx,.doc">
+    <div class="row">
+      <div>
+        <label for="chunk_size">Размер чанка</label>
+        <input id="chunk_size" name="chunk_size" type="number" value="4000" min="1">
+      </div>
+      <div>
+        <label for="chunk_overlap">Перекрытие</label>
+        <input id="chunk_overlap" name="chunk_overlap" type="number" value="200" min="0">
+      </div>
+      <div>
+        <label for="chunk_method">Метод</label>
+        <select id="chunk_method" name="chunk_method">
+          <option value="header">header</option>
+          <option value="fixed">fixed</option>
+          <option value="recursive">recursive</option>
+        </select>
+      </div>
+    </div>
+    <p><button type="submit">Сгенерировать</button></p>
+  </form>
+
+  <section class="library-card" id="prompt-library">
+    <div class="accent-line" aria-hidden="true"></div>
+    <h2>Управление промтами</h2>
+    <div class="library-actions">
+      <a class="button button-violet" href="#prompt-name">Добавить промт</a>
+      <a class="button button-green" href="{{ url_for('ui.home') }}">Обновить список</a>
+    </div>
+    <form class="library-form" method="post" action="{{ url_for('ui.library_create', kind='prompt') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="prompt-name">Имя</label>
+      <input id="prompt-name" name="name" type="text" maxlength="200" value="{{ prompt_draft_name }}">
+      <label for="prompt-content">Текст</label>
+      <textarea id="prompt-content" name="content">{{ prompt_draft_content }}</textarea>
+      <p><button class="button-violet" type="submit">Сохранить</button></p>
+    </form>
+    {% if prompts %}
+    <ul class="library-list">
+      {% for item in prompts %}
+      <li class="library-item">
+        <div>
+          <p class="library-name">{{ item.name }}</p>
+          <p class="muted">{{ item.content|length }} символов</p>
+        </div>
+        <div class="library-actions">
+          <a class="button button-violet" href="{{ url_for('ui.home', use_prompt=item.id) }}">Использовать</a>
+          <form method="post" action="{{ url_for('ui.library_delete', kind='prompt', item_id=item.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="button-green" type="submit">Удалить</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Список пуст</p>
+    {% endif %}
+  </section>
+
+  <section class="library-card" id="template-library">
+    <div class="accent-line" aria-hidden="true"></div>
+    <h2>Управление шаблонами</h2>
+    <div class="library-actions">
+      <a class="button button-violet" href="#template-name">Добавить шаблон</a>
+      <a class="button button-green" href="{{ url_for('ui.home') }}">Обновить список</a>
+    </div>
+    <form class="library-form" method="post" action="{{ url_for('ui.library_create', kind='template') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="template-name">Имя</label>
+      <input id="template-name" name="name" type="text" maxlength="200" value="{{ template_draft_name }}">
+      <label for="template-content">Текст</label>
+      <textarea id="template-content" name="content">{{ template_draft_content }}</textarea>
+      <p><button class="button-violet" type="submit">Сохранить</button></p>
+    </form>
+    {% if selected_template_id %}
+    <p class="muted">Для генерации выбран шаблон из списка.</p>
+    {% endif %}
+    {% if templates %}
+    <ul class="library-list">
+      {% for item in templates %}
+      <li class="library-item">
+        <div>
+          <p class="library-name">{{ item.name }}</p>
+          <p class="muted">{{ item.content|length }} символов</p>
+        </div>
+        <div class="library-actions">
+          <button type="button" class="button button-violet use-template" data-id="{{ item.id }}">Использовать</button>
+          <textarea id="template-source-{{ item.id }}" hidden>{{ item.content }}</textarea>
+          <form method="post" action="{{ url_for('ui.library_delete', kind='template', item_id=item.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="button-green" type="submit">Удалить</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Список пуст</p>
+    {% endif %}
+  </section>
+</section>
+{% if cases is not none %}
+<section class="card" id="results" style="margin-top: 16px;">
+  <h2>Результат</h2>
+  <p><a id="download-csv" href="{{ url_for('ui.download_csv', run_id=run_id) }}">Скачать CSV</a></p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Status</th><th>Step</th><th>Expected Result</th></tr>
+    </thead>
+    <tbody>
+      {% for case in cases %}
+      <tr>
+        <td>{{ case.name }}</td>
+        <td>{{ case.status }}</td>
+        <td>{{ case.step }}</td>
+        <td>{{ case.expected_result }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Модель не вернула кейсы.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+<script>
+(function () {
+  var prompt = document.getElementById("prompt");
+  var templateText = document.getElementById("template_text");
+  var note = document.getElementById("prompt-note");
+  var task = document.getElementById("task_name");
+  var csrf = document.querySelector('input[name="csrf"]');
+  if (!prompt) return;
+
+  function show(text) {
+    if (!note) return;
+    note.hidden = !text;
+    note.textContent = text || "";
+  }
+
+  function bind(inputId, target) {
+    var input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (target === "requirements" && task && !task.value.trim()) {
+        task.value = file.name.replace(/\.[^.]+$/i, "");
+      }
+      var body = new FormData();
+      body.append("csrf", csrf ? csrf.value : "");
+      body.append("target", target);
+      body.append("prompt", prompt.value);
+      body.append("template_text", templateText ? templateText.value : "");
+      body.append("file", file);
+      show("Читаю файл…");
+      fetch("{{ url_for('ui.extract_for_prompt') }}", { method: "POST", body: body, credentials: "same-origin" })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok || !result.data || !result.data.prompt) {
+            var reason = result.data && (result.data.cause || result.data.error);
+            show(reason || "Не удалось прочитать файл.");
+            return;
+          }
+          prompt.value = result.data.prompt;
+          if (target === "template" && templateText) {
+            templateText.value = result.data.template_text || result.data.text || "";
+          }
+          show(result.data.note || "Текст файла добавлен в промпт.");
+        })
+        .catch(function () {
+          show("Не удалось прочитать файл.");
+        });
+    });
+  }
+
+  bind("requirements", "requirements");
+  bind("template_file", "template");
+
+  document.querySelectorAll(".use-template").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var source = document.getElementById("template-source-" + button.getAttribute("data-id"));
+      var text = source ? source.value : "";
+      var body = new FormData();
+      body.append("csrf", csrf ? csrf.value : "");
+      body.append("prompt", prompt.value);
+      body.append("template_text", text);
+      body.append("template_id", button.getAttribute("data-id") || "");
+      show("Добавляю шаблон…");
+      fetch("{{ url_for('ui.apply_template') }}", { method: "POST", body: body, credentials: "same-origin" })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok || !result.data || result.data.prompt == null) {
+            show((result.data && (result.data.cause || result.data.error)) || "Не удалось добавить шаблон.");
+            return;
+          }
+          prompt.value = result.data.prompt;
+          if (templateText) templateText.value = result.data.template_text || text;
+          var selected = document.querySelector('input[name="selected_template_id"]');
+          if (selected) selected.value = result.data.template_id || "";
+          show(result.data.note || "Шаблон добавлен. Прежний промпт сохранён.");
+        })
+        .catch(function () {
+          show("Не удалось добавить шаблон.");
+        });
+    });
+  });
+})();
+</script>
+{% endblock %}

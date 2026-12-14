@@ -4,16 +4,52 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 from pathlib import Path
 
 import pytest
+from werkzeug.serving import make_server
 
-BASE_URL = os.environ.get("QA_ASSISTANT_BASE_URL", "http://localhost:5173")
+USER_ID = "11111111-1111-4111-8111-111111111111"
+
+
+class _LayoutAi:
+    def generate(self, system_prompt: str, user_content: str) -> str:
+        return (
+            "Name,Status,Step,Expected Result\n"
+            "Login,Draft,Open page,Form is visible\n"
+        )
 
 
 @pytest.fixture(scope="session")
 def base_url() -> str:
-    return BASE_URL.rstrip("/")
+    """Flask pages. Set QA_ASSISTANT_BASE_URL to point at an already running app."""
+    external = os.environ.get("QA_ASSISTANT_BASE_URL", "").strip()
+    if external:
+        yield external.rstrip("/")
+        return
+
+    from flask import redirect, session
+
+    from app import create_app
+
+    application = create_app(testing=True)
+    application.extensions["ai_client"] = _LayoutAi()
+    application.extensions["rag_service"] = None
+
+    @application.get("/e2e-login")
+    def e2e_login():
+        session["user_id"] = USER_ID
+        session["email"] = "qa@example.com"
+        return redirect("/")
+
+    server = make_server("127.0.0.1", 0, application)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
 
 
 @pytest.fixture

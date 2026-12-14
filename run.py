@@ -1,6 +1,6 @@
-"""Start Flask and the Vite UI together.
+"""Start the Flask app. Pages are server-rendered; Node is not required.
 
-Usage from the repository root (after the venv and npm install):
+Usage from the repository root (after the venv and pip install):
 
     python run.py
 """
@@ -103,8 +103,6 @@ def _ensure_ready(root: Path) -> Path:
         )
     if Path(sys.executable).resolve() != python.resolve():
         os.execv(str(python), [str(python), str(Path(__file__).resolve()), *sys.argv[1:]])
-    if not (root / "qa-assistant" / "node_modules").is_dir():
-        raise SystemExit("Нет зависимостей UI. Один раз: cd qa-assistant && npm install")
     if not (root / ".env").is_file():
         print("Нет .env. Скопируйте .env.example и заполните ключи, иначе вход и Leopold не заработают.")
     return python
@@ -112,14 +110,12 @@ def _ensure_ready(root: Path) -> Path:
 
 def main() -> int:
     python = _ensure_ready(ROOT)
-    frontend = ROOT / "qa-assistant"
-    print(f"Flask  http://127.0.0.1:{FLASK_PORT}")
-    print(f"UI     http://127.0.0.1:{VITE_PORT}")
+    print(f"Приложение  http://127.0.0.1:{FLASK_PORT}")
+    print("Страницы рисует Flask. Node и npm не нужны.")
     print("Остановка: Ctrl+C")
 
     flask = _spawn(flask_command(python), cwd=ROOT)
-    vite = _spawn(npm_command(), cwd=frontend)
-    procs = [("flask", flask), ("ui", vite)]
+    procs = [("flask", flask)]
     for name, proc in procs:
         assert proc.stdout is not None
         threading.Thread(target=_pipe, args=(name, proc.stdout), daemon=True).start()
@@ -135,7 +131,7 @@ def main() -> int:
                     return exit_code
             time.sleep(0.4)
     except KeyboardInterrupt:
-        print("\nОстанавливаю Flask и UI...")
+        print("\nОстанавливаю Flask...")
         exit_code = 0
     finally:
         for _, proc in procs:

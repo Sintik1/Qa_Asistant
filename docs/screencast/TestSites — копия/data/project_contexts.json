@@ -1,0 +1,22 @@
+[
+  {
+    "project_id": "default",
+    "preferred_style": "Traditional",
+    "priority_distribution": {
+      "Critical": 20,
+      "High": 30,
+      "Medium": 35,
+      "Low": 15
+    },
+    "avg_steps": 12.22,
+    "technologies": [
+      "N/A"
+    ],
+    "requests_count": 2,
+    "quality_history": [
+      92.0,
+      92.0
+    ],
+    "last_used": "2026-07-07T15:48:26.861727"
+  }
+]

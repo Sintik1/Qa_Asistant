@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+.git/
+.gitignore
+.env
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+uploads/
+terminals/

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #8A2BE2 0%, #4B0082 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            width: 100%;
+            max-width: 520px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            padding: 22px 26px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 26px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="text"]:hover, input[type="email"]:hover, input[type="password"]:hover {
+            border-color: #8A2BE2;
+        }
+
+        input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
+            outline: none;
+            border-color: #FF8C00;
+            box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+        }
+
+        .help {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #666;
+            line-height: 1.3;
+        }
+
+        .field-error {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #C62828;
+            display: none;
+        }
+
+        .status-message {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .success {
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #4CAF50;
+        }
+
+        .error {
+            background-color: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #F44336;
+        }
+
+        .submit-button {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3);
+            margin-top: 8px;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(138, 43, 226, 0.35);
+        }
+
+        .submit-button:disabled {
+            background: #CCCCCC;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px 0 2px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF8C00;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .footer a {
+            color: #8A2BE2;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .captcha-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #F8F8FF;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" data-test-id="register.container">
+        <div class="header" data-test-id="register.header">
+            <h1 data-test-id="register.title">Регистрация пользователя</h1>
+        </div>
+
+        <div class="content" data-test-id="register.content">
+            <form id="registerForm" novalidate data-test-id="register.form">
+                <div class="form-group" data-test-id="register.field.email">
+                    <label for="email" data-test-id="register.label.email">Email *</label>
+                    <input type="email" id="email" autocomplete="email" required placeholder="name@example.com" data-test-id="register.input.email">
+                    <div class="help">Email должен быть уникальным и в валидном формате.</div>
+                    <div class="field-error" id="emailError" data-test-id="register.error.email"></div>
+                </div>
+
+                <div class="form-group" data-test-id="register.field.password">
+                    <label for="password" data-test-id="register.label.password">Пароль *</label>
+                    <input type="password" id="password" autocomplete="new-password" required placeholder="••••••••" data-test-id="register.input.password">
+                    <div class="help">Минимум 8 символов, заглавная + строчная, цифра и спецсимвол.</div>
+                    <div class="field-error" id="passwordError" data-test-id="register.error.password"></div>
+                </div>
+
+                <div class="form-group" data-test-id="register.field.confirmPassword">
+                    <label for="confirmPassword" data-test-id="register.label.confirmPassword">Подтверждение пароля *</label>
+                    <input type="password" id="confirmPassword" autocomplete="new-password" required placeholder="••••••••" data-test-id="register.input.confirmPassword">
+                    <div class="field-error" id="confirmPasswordError" data-test-id="register.error.confirmPassword"></div>
+                </div>
+
+                <div class="form-group" data-test-id="register.field.firstName">
+                    <label for="firstName" data-test-id="register.label.firstName">Имя (необязательно)</label>
+                    <input type="text" id="firstName" autocomplete="given-name" placeholder="Иван" data-test-id="register.input.firstName">
+                    <div class="field-error" id="firstNameError" data-test-id="register.error.firstName"></div>
+                </div>
+
+                <div class="form-group" data-test-id="register.field.lastName">
+                    <label for="lastName" data-test-id="register.label.lastName">Фамилия (необязательно)</label>
+                    <input type="text" id="lastName" autocomplete="family-name" placeholder="Иванов" data-test-id="register.input.lastName">
+                    <div class="field-error" id="lastNameError" data-test-id="register.error.lastName"></div>
+                </div>
+
+                <div class="form-group" data-test-id="register.field.captcha">
+                    <label data-test-id="register.label.captcha">Проверка (MVP CAPTCHA)</label>
+                    <div class="captcha-row" data-test-id="register.captcha.row">
+                        <input type="checkbox" id="captchaCheck" data-test-id="register.input.captchaCheck">
+                        <div style="font-size: 14px; color:#333;" data-test-id="register.captcha.label">Я не робот</div>
+                    </div>
+                    <div class="help">Для MVP — простая проверка. В будущем можно подключить reCAPTCHA/HCaptcha.</div>
+                    <div class="field-error" id="captchaError" data-test-id="register.error.captcha"></div>
+                </div>
+
+                <div id="loadingIndicator" class="loading" data-test-id="register.loading">
+                    <div class="spinner" data-test-id="register.loading.spinner"></div>
+                    <div style="font-size: 13px; color:#333;" data-test-id="register.loading.text">Регистрация...</div>
+                </div>
+
+                <div id="statusMessage" class="status-message" data-test-id="register.status"></div>
+
+                <button type="submit" id="submitButton" class="submit-button" data-test-id="register.submit">Зарегистрироваться</button>
+            </form>
+        </div>
+
+        <div class="footer" data-test-id="register.footer">
+            Уже есть аккаунт? <a href="/login" data-test-id="register.link.login">Войти</a>
+        </div>
+    </div>
+
+    <script>
+        const USERS_LS_KEY = 'users';
+        const CURRENT_USER_LS_KEY = 'currentUser';
+
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+        const firstNameInput = document.getElementById('firstName');
+        const lastNameInput = document.getElementById('lastName');
+        const captchaCheck = document.getElementById('captchaCheck');
+
+        const emailError = document.getElementById('emailError');
+        const passwordError = document.getElementById('passwordError');
+        const confirmPasswordError = document.getElementById('confirmPasswordError');
+        const firstNameError = document.getElementById('firstNameError');
+        const lastNameError = document.getElementById('lastNameError');
+        const captchaError = document.getElementById('captchaError');
+
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const statusMessage = document.getElementById('statusMessage');
+        const submitButton = document.getElementById('submitButton');
+
+        function normalizeEmail(email) {
+            return String(email || '').trim().toLowerCase();
+        }
+
+        function readUsersFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(USERS_LS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function writeUsersToLocalStorage(users) {
+            localStorage.setItem(USERS_LS_KEY, JSON.stringify(users));
+        }
+
+        function showFieldError(el, msg) {
+            el.textContent = msg;
+            el.style.display = msg ? 'block' : 'none';
+        }
+
+        function clearFieldErrors() {
+            [emailError, passwordError, confirmPasswordError, firstNameError, lastNameError, captchaError].forEach(el => {
+                showFieldError(el, '');
+            });
+        }
+
+        function showStatus(type, text) {
+            statusMessage.className = 'status-message ' + (type === 'success' ? 'success' : 'error');
+            statusMessage.textContent = text;
+            statusMessage.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusMessage.style.display = 'none';
+            statusMessage.textContent = '';
+        }
+
+        function isValidEmailFormat(email) {
+            const v = String(email || '').trim();
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        }
+
+        function validatePassword(password) {
+            const v = String(password || '');
+            if (v.length < 8) return 'Пароль должен быть минимум 8 символов.';
+            if (!/[A-ZА-Я]/.test(v)) return 'Пароль должен содержать заглавную букву.';
+            if (!/[a-zа-я]/.test(v)) return 'Пароль должен содержать строчную букву.';
+            if (!/[0-9]/.test(v)) return 'Пароль должен содержать цифру.';
+            if (!/[ !"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/.test(v)) return 'Пароль должен содержать спецсимвол.';
+            return null;
+        }
+
+        function isNameLike(value) {
+            const v = String(value || '').trim();
+            if (!v) return true;
+            return /^[A-Za-zА-Яа-яЁё \-']{2,60}$/.test(v);
+        }
+
+        function setLoading(isLoading) {
+            loadingIndicator.style.display = isLoading ? 'block' : 'none';
+            submitButton.disabled = isLoading;
+            submitButton.textContent = isLoading ? 'Регистрация...' : 'Зарегистрироваться';
+        }
+
+        async function registerViaApi(payload) {
+            const resp = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            let data = null;
+            try { data = await resp.json(); } catch (_) { data = null; }
+
+            return { ok: resp.ok, status: resp.status, data };
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideStatus();
+            clearFieldErrors();
+
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+            const firstName = firstNameInput.value;
+            const lastName = lastNameInput.value;
+
+            let isValid = true;
+
+            if (!email.trim()) {
+                showFieldError(emailError, 'Введите email.');
+                isValid = false;
+            } else if (!isValidEmailFormat(email)) {
+                showFieldError(emailError, 'Неверный формат email.');
+                isValid = false;
+            } else {
+                const existingUsers = readUsersFromLocalStorage();
+                const emailNorm = normalizeEmail(email);
+                const exists = existingUsers.some(u => normalizeEmail(u?.email) === emailNorm);
+                if (exists) {
+                    showFieldError(emailError, 'Пользователь уже зарегистрирован.');
+                    showStatus('error', 'Пользователь уже зарегистрирован');
+                    isValid = false;
+                }
+            }
+
+            const pwdErr = validatePassword(password);
+            if (pwdErr) {
+                showFieldError(passwordError, pwdErr);
+                isValid = false;
+            }
+
+            if (!confirmPassword) {
+                showFieldError(confirmPasswordError, 'Подтвердите пароль.');
+                isValid = false;
+            } else if (password !== confirmPassword) {
+                showFieldError(confirmPasswordError, 'Пароли не совпадают.');
+                isValid = false;
+            }
+
+            if (!isNameLike(firstName)) {
+                showFieldError(firstNameError, 'Имя: используйте буквы/пробел/дефис, 2–60 символов.');
+                isValid = false;
+            }
+
+            if (!isNameLike(lastName)) {
+                showFieldError(lastNameError, 'Фамилия: используйте буквы/пробел/дефис, 2–60 символов.');
+                isValid = false;
+            }
+
+            if (!captchaCheck.checked) {
+                showFieldError(captchaError, 'Подтвердите, что вы не робот.');
+                isValid = false;
+            }
+
+            if (!isValid) return;
+
+            setLoading(true);
+            try {
+                const { ok, data } = await registerViaApi({
+                    email: email.trim(),
+                    password,
+                    firstName: firstName.trim(),
+                    lastName: lastName.trim()
+                });
+
+                if (!ok || !data) {
+                    throw new Error((data && (data.message || data.error)) || 'Ошибка сервера');
+                }
+
+                if (!data.success) {
+                    const msg = String(data.message || data.error || 'Ошибка регистрации');
+                    if (msg.toLowerCase().includes('already') || msg.toLowerCase().includes('существ') || msg.toLowerCase().includes('зарегистр')) {
+                        showStatus('error', 'Пользователь уже зарегистрирован');
+                    } else {
+                        showStatus('error', msg);
+                    }
+                    return;
+                }
+
+                const users = readUsersFromLocalStorage();
+                const newUser = {
+                    email: email.trim(),
+                    password,
+                    firstName: firstName.trim(),
+                    lastName: lastName.trim(),
+                    registeredAt: new Date().toISOString()
+                };
+                users.push(newUser);
+                writeUsersToLocalStorage(users);
+                localStorage.setItem(CURRENT_USER_LS_KEY, JSON.stringify(newUser));
+
+                showStatus('success', 'Пользователь успешно зарегистрирован. Переходим ко входу…');
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 1500);
+            } catch (err) {
+                showStatus('error', 'Ошибка: ' + (err?.message || String(err)));
+            } finally {
+                setLoading(false);
+            }
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "owner": "qa-team",
+  "description": "Контрольный набор документов для регресса генерации тест-кейсов",
+  "fixtures": [
+    {
+      "id": "smoke_plain",
+      "file_name": "SMOKE_PLAIN.docx",
+      "project_id": "default",
+      "tags": ["smoke", "plain"],
+      "expected": {
+        "min_test_cases": 5,
+        "require_table_cases": false,
+        "require_non_table_cases": true,
+        "required_columns": ["Name", "Status", "Step", "Expected Result"]
+      }
+    },
+    {
+      "id": "mixed_requirements_with_tables",
+      "file_name": "MIXED_TABLES_AND_TEXT.docx",
+      "project_id": "default",
+      "tags": ["regression", "mixed", "tables"],
+      "expected": {
+        "min_test_cases": 20,
+        "require_table_cases": true,
+        "require_non_table_cases": true,
+        "required_columns": ["Name", "Status", "Step", "Expected Result"]
+      }
+    },
+    {
+      "id": "table_heavy_large",
+      "file_name": "TABLE_HEAVY_LARGE.docx",
+      "project_id": "default",
+      "tags": ["regression", "large", "table-heavy"],
+      "expected": {
+        "min_test_cases": 40,
+        "require_table_cases": true,
+        "require_non_table_cases": false,
+        "required_columns": ["Name", "Status", "Step", "Expected Result"]
+      }
+    },
+    {
+      "id": "negative_invalid_input",
+      "file_name": "NEGATIVE_INVALID.docx",
+      "project_id": "default",
+      "tags": ["negative"],
+      "expected": {
+        "min_test_cases": 1,
+        "allow_error_case": true,
+        "required_columns": ["Name", "Status", "Step", "Expected Result"]
+      }
+    }
+  ]
+}

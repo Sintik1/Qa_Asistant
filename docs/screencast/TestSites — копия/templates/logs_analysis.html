@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Анализ логов и ошибок — QA Assistant</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app_nav.css') }}">
+<style>
+/* Базовые стили для вкладки — аналогичны requirements_assessment.html */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #8A2BE2 0%, #4B0082 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+}
+.container {
+    background-color: white;
+    width: 100%;
+    max-width: 960px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    margin: 20px 0;
+}
+.header {
+    background: linear-gradient(to right, #8A2BE2, #FF8C00);
+    color: white;
+    padding: 25px 30px;
+    text-align: center;
+}
+.header h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+}
+.header p {
+    margin: 8px 0 0 0;
+    font-size: 14px;
+    opacity: 0.92;
+}
+.content {
+    padding: 30px;
+}
+.form-group {
+    margin-bottom: 20px;
+}
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+    font-size: 15px;
+}
+input[type="file"], select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #E0E0E0;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+textarea {
+    min-height: 220px;
+    resize: vertical;
+    line-height: 1.5;
+}
+.input:hover, select:hover, textarea:hover {
+    border-color: #8A2BE2;
+}
+.input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #FF8C00;
+    box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+}
+.history-panel {
+    min-height: 80px;
+    padding: 12px;
+    background-color: #f9f9f9;
+    border: 1px dashed #ccc;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+.history-entry {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    transition: box-shadow 0.2s;
+}
+.history-entry:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.history-entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.history-entry-id {
+    font-size: 12px;
+    color: #888;
+    font-family: monospace;
+}
+.history-entry-time {
+    font-size: 12px;
+    color: #666;
+}
+.history-entry-preview {
+    font-size: 14px;
+    color: #333;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.history-entry-preview .ellipsis {
+    color: #aaa;
+    font-style: italic;
+}
+.history-entry-preview .error-marker {
+    color: #d32f2f;
+    font-weight: 600;
+}
+.history-entry-preview .warning-marker {
+    color: #f57c00;
+    font-weight: 600;
+}
+.history-entry-preview .success-marker {
+    color: #388e3c;
+    font-weight: 600;
+}
+.hint {
+    margin: 6px 0 0 0;
+    font-size: 13px;
+    color: #666;
+}
+.char-count {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #888;
+    text-align: right;
+}
+.actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+.btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.btn:hover:not(:disabled) {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+.btn-primary {
+    background: linear-gradient(to right, #8A2BE2, #FF8C00);
+    color: white;
+}
+.btn-secondary {
+    background: #ececec;
+    color: #333;
+}
+.btn-success {
+    background: #4CAF50;
+    color: white;
+}
+.btn-danger {
+    background: #F44336;
+    color: white;
+}
+.loading {
+    display: none;
+    text-align: center;
+    padding: 20px;
+}
+.spinner {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #FF8C00;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 10px;
+}
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+.status-message {
+    margin-top: 15px;
+    padding: 14px;
+    border-radius: 8px;
+    font-weight: 500;
+    display: none;
+}
+.status-message.success {
+    display: block;
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    border: 1px solid #4CAF50;
+}
+.status-message.error {
+    display: block;
+    background-color: #FFEBEE;
+    color: #C62828;
+    border: 1px solid #F44336;
+}
+.footer {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+    font-size: 14px;
+    border-top: 1px solid #eee;
+}
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+.modal {
+    background: #fff;
+    width: 100%;
+    max-width: 1050px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    overflow: hidden;
+}
+.modal-header {
+    padding: 16px 20px;
+    background: linear-gradient(to right, #8A2BE2, #FF8C00);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.modal-body {
+    padding: 16px 20px;
+    max-height: 68vh;
+    overflow: auto;
+}
+.modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+}
+.analysis-content {
+    font-size: 14px;
+    line-height: 1.5;
+}
+.analysis-content h3 {
+    color: #8A2BE2;
+    margin-bottom: 10px;
+}
+.analysis-content ul {
+    margin: 0;
+    padding-left: 20px;
+}
+.analysis-content li {
+    margin-bottom: 10px;
+    line-height: 1.45;
+}
+.analysis-content pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+<div class="container" data-test-id="logs-analysis.container">
+    <div class="header" data-test-id="logs-analysis.header">
+        <h1 data-test-id="logs-analysis.appTitle">QA Assistant</h1>
+        <p data-test-id="logs-analysis.appSubtitle">Анализ логов и ошибок</p>
+    </div>
+    {% include 'partials/app_nav.html' %}
+    <div class="content" data-test-id="logs-analysis.content">
+        <h2 class="page-title" data-test-id="logs-analysis.title">Анализ логов и ошибок</h2>
+        <p class="page-subtitle" data-test-id="logs-analysis.subtitle">
+            Проверьте логи запросов и ошибки в системе, получите рекомендации от QA_Asistent.
+        </p>
+
+        <!-- История запросов -->
+        <div class="form-group" data-test-id="logs-analysis.history">
+            <label>История отправленных запросов</label>
+            <div id="history-panel" class="history-panel" data-test-id="logs-analysis.history.panel">
+                <p class="hint" data-test-id="logs-analysis.history.empty">История пока пуста. Отправьте лог для анализа.</p>
+            </div>
+        </div>
+
+        <!-- Ввод лога -->
+        <div class="form-group" data-test-id="logs-analysis.input">
+            <label for="log-input" data-test-id="logs-analysis.label.input">Лог запроса / описание ошибки</label>
+            <textarea id="log-input" placeholder="Вставьте текст лога или опишите ошибку..." data-test-id="logs-analysis.input.textarea"></textarea>
+            <div class="char-count" id="log-char-count" data-test-id="logs-analysis.charCount">0 символов</div>
+        </div>
+
+        <!-- Кнопка отправки -->
+        <div class="actions-row">
+            <button type="button" id="analyze-logs-btn" class="btn btn-primary" data-test-id="logs-analysis.btn.analyze">Отправить на обработку в QA_Asistent</button>
+        </div>
+
+        <!-- Индикатор загрузки -->
+        <div id="logs-analysis-loading" class="loading" data-test-id="logs-analysis.loading">
+            <div class="spinner" data-test-id="logs-analysis.loading.spinner"></div>
+            <p data-test-id="logs-analysis.loading.text">Анализ логов...</p>
+        </div>
+
+        <!-- Сообщение о статусе -->
+        <div id="logs-analysis-status" class="status-message" data-test-id="logs-analysis.status"></div>
+    </div>
+    <div class="footer" data-test-id="logs-analysis.footer">
+        <p>QA Assistant &copy; 2026</p>
+    </div>
+</div>
+
+<!-- Модальное окно с результатом -->
+<div id="logs-analysis-modal-overlay" class="modal-overlay" data-test-id="logs-analysis.modal.overlay">
+    <div class="modal" data-test-id="logs-analysis.modal">
+        <div class="modal-header" data-test-id="logs-analysis.modal.header">
+            <strong data-test-id="logs-analysis.modal.title">Анализ логов — результат от QA_Asistent</strong>
+            <button type="button" id="logs-analysis-close-btn" class="btn btn-danger" data-test-id="logs-analysis.modal.close">Закрыть</button>
+        </div>
+        <div class="modal-body" data-test-id="logs-analysis.modal.body">
+            <div id="logs-analysis-modal-body" class="analysis-content" data-test-id="logs-analysis.modal.content">
+                <p class="hint">Результат анализа появится здесь...</p>
+            </div>
+        </div>
+        <div class="modal-footer" data-test-id="logs-analysis.modal.footer">
+            <button type="button" id="logs-analysis-copy-btn" class="btn btn-secondary" data-test-id="logs-analysis.modal.copy">Скопировать</button>
+            <button type="button" id="logs-analysis-save-btn" class="btn btn-success" data-test-id="logs-analysis.modal.save">Сохранить отчёт</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 🧾 Логика вкладки "Анализ логов и ошибок"
+const logInput = document.getElementById('log-input');
+const analyzeLogsBtn = document.getElementById('analyze-logs-btn');
+const historyPanel = document.getElementById('history-panel');
+const logCharCountEl = document.getElementById('log-char-count');
+const logsAnalysisLoading = document.getElementById('logs-analysis-loading');
+const logsAnalysisStatus = document.getElementById('logs-analysis-status');
+const logsAnalysisModalOverlay = document.getElementById('logs-analysis-modal-overlay');
+const logsAnalysisModalBody = document.getElementById('logs-analysis-modal-body');
+
+// История: массив объектов
+let logsHistory = [];
+const HISTORY_STORAGE_KEY = 'qaAssistant.logsAnalysis.history';
+
+// Вспомогательные функции
+function generateLogId() {
+    return 'log-' + Math.random().toString(36).substring(2, 10);
+}
+function getTimestamp() {
+    const d = new Date();
+    return d.toLocaleString('ru-RU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function truncate(text, maxLen = 200) {
+    if (!text) return '';
+    const trimmed = text.trim();
+    if (trimmed.length <= maxLen) return trimmed;
+    return trimmed.slice(0, maxLen) + '...';
+}
+function getStatusMarker(text) {
+    if (!text) return '';
+    const lower = text.toLowerCase();
+    if (/(error|failed|exception)/.test(lower)) return 'error-marker';
+    if (/(warn|caution)/.test(lower)) return 'warning-marker';
+    if (/(success|ok|passed)/.test(lower)) return 'success-marker';
+    return '';
+}
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// Отрисовка истории
+function renderHistory() {
+    if (logsHistory.length === 0) {
+        historyPanel.innerHTML = '<p class="hint" data-test-id="logs-analysis.history.empty">История пока пуста. Отправьте лог для анализа.</p>';
+        return;
+    }
+    historyPanel.innerHTML = '';
+    logsHistory.forEach(entry => {
+        const el = document.createElement('div');
+        el.className = 'history-entry';
+        el.dataset.entryId = entry.id;
+
+        const markerClass = getStatusMarker(entry.logContent);
+
+        el.innerHTML = `
+            <div class="history-entry-header">
+                <span class="history-entry-id">#${entry.id}</span>
+                <span class="history-entry-time">${entry.timestamp}</span>
+            </div>
+            <div class="history-entry-preview ${markerClass}">
+                ${truncate(entry.logContent, 220)}
+            </div>
+        `;
+        historyPanel.appendChild(el);
+    });
+}
+
+// Показ статуса
+function showLogsStatus(message, type = 'success') {
+    logsAnalysisStatus.textContent = message;
+    logsAnalysisStatus.className = `status-message ${type}`;
+}
+function hideLogsStatus() {
+    logsAnalysisStatus.textContent = '';
+    logsAnalysisStatus.className = 'status-message';
+}
+
+// Сохранение/загрузка
+function saveLogsHistory() {
+    try {
+        sessionStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(logsHistory));
+    } catch (_) {}
+}
+function loadLogsHistory() {
+    try {
+        const raw = sessionStorage.getItem(HISTORY_STORAGE_KEY);
+        if (raw) {
+            logsHistory = JSON.parse(raw);
+        }
+    } catch (_) {}
+}
+
+// Обновление modal
+function openLogsAnalysisModal() {
+    logsAnalysisModalOverlay.style.display = 'flex';
+}
+function closeLogsAnalysisModal() {
+    logsAnalysisModalOverlay.style.display = 'none';
+}
+function renderAnalysisContent(analysis, originalLog) {
+    if (!analysis || !analysis.summary) {
+        logsAnalysisModalBody.innerHTML = '<p class="hint">Анализ не удался. Проверьте лог или повторите запрос.</p>';
+        return;
+    }
+
+    let html = `
+        <h3 style="color:#8A2BE2; margin-bottom:10px;">Сводка</h3>
+        <p>${analysis.summary}</p>
+    `;
+
+    if (analysis.issues && analysis.issues.length > 0) {
+        html += '<h3 style="color:#8A2BE2; margin:16px 0 10px;">Обнаруженные проблемы</h3>';
+        html += '<ul style="margin:0; padding-left:20px;">';
+        analysis.issues.forEach(issue => {
+            const icon = issue.type === 'ERROR' ? '🔴' : issue.type === 'WARN' ? '🟡' : '🔵';
+            html += `
+                <li style="margin-bottom:10px; line-height:1.4;">
+                    <strong>${icon} [${issue.type}]</strong>
+                    <div style="margin:4px 0 2px;">${escapeHtml(issue.message)}</div>
+                    <small style="color:#666;">💡 ${escapeHtml(issue.recommendation || '—')}</small>
+                </li>
+            `;
+        });
+        html += '</ul>';
+    }
+
+    html += '<hr style="border:0; border-top:1px solid #eee; margin:16px 0;">';
+    html += `
+        <details style="margin:0;">
+            <summary style="cursor:pointer; color:#666; font-size:13px;">Оригинал лога</summary>
+            <pre style="background:#fafafa; border:1px solid #eee; border-radius:6px; padding:10px; font-size:11px; margin-top:8px; white-space:pre-wrap; overflow:auto;">${escapeHtml(originalLog)}</pre>
+        </details>
+    `;
+
+    logsAnalysisModalBody.innerHTML = `
+        <div class="analysis-content" style="font-size:14px; line-height:1.5;">
+            ${html}
+        </div>
+    `;
+}
+
+// Сброс UI
+function clearLogsStatus() {
+    hideLogsStatus();
+    logsAnalysisLoading.style.display = 'none';
+    analyzeLogsBtn.disabled = false;
+    logInput.disabled = false;
+    logInput.focus();
+}
+
+// Обработчик клика по кнопке
+async function handleAnalyzeClick() {
+    const content = (logInput.value || '').trim();
+    if (!content) {
+        showLogsStatus('Введите лог или опишите ошибку.', 'error');
+        return;
+    }
+
+    // UI → loading
+    hideLogsStatus();
+    logsAnalysisLoading.style.display = 'block';
+    analyzeLogsBtn.disabled = true;
+    logInput.disabled = true;
+
+    // Вызов backend
+    const payload = {
+        log: content,
+        history: logsHistory.slice(0, 5).map(e => ({ id: e.id, timestamp: e.timestamp, preview: e.logContent.slice(0, 200) }))
+    };
+
+    try {
+        const resp = await fetch('/api/analyze-logs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        }
+
+        const result = await resp.json();
+
+        if (result.success && result.analysis) {
+            // Обновление истории
+            const entry = {
+                id: generateLogId(),
+                timestamp: getTimestamp(),
+                logContent: content
+            };
+            logsHistory.unshift(entry);
+            if (logsHistory.length > 20) logsHistory = logsHistory.slice(0, 20);
+            renderHistory();
+            saveLogsHistory();
+
+            // Показ modal
+            renderAnalysisContent(result.analysis, content);
+            openLogsAnalysisModal();
+
+            showLogsStatus('Анализ завершён. Проверьте результат.', 'success');
+        } else {
+            showLogsStatus(result.message || 'Анализ не удался', 'error');
+        }
+    } catch (err) {
+        showLogsStatus(err.message || 'Ошибка сети', 'error');
+    } finally {
+        clearLogsStatus();
+    }
+}
+
+// Обработчики
+logInput.addEventListener('input', () => {
+    const len = (logInput.value || '').length;
+    logCharCountEl.textContent = `${len} символов`;
+});
+
+analyzeLogsBtn.addEventListener('click', handleAnalyzeClick);
+
+document.getElementById('logs-analysis-copy-btn')?.addEventListener('click', () => {
+    const content = logsAnalysisModalBody.querySelector('.analysis-content')?.innerText || '';
+    if (!content) return;
+    navigator.clipboard.writeText(content).then(() => {
+        const btn = document.getElementById('logs-analysis-copy-btn');
+        if (btn) {
+            const originalText = btn.textContent;
+            btn.textContent = 'Скопировано!';
+            setTimeout(() => btn.textContent = originalText, 1500);
+        }
+    }).catch(() => showLogsStatus('Не удалось скопировать', 'error'));
+});
+
+document.getElementById('logs-analysis-save-btn')?.addEventListener('click', () => {
+    const content = logsAnalysisModalBody.querySelector('.analysis-content')?.innerText || '';
+    if (!content) return;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `log_analysis_${new Date().toISOString().slice(0,19).replace(/[:T]/g, '-')}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+});
+
+document.getElementById('logs-analysis-close-btn')?.addEventListener('click', closeLogsAnalysisModal);
+logsAnalysisModalOverlay.addEventListener('click', (e) => {
+    if (e.target === logsAnalysisModalOverlay) closeLogsAnalysisModal();
+});
+
+// Загрузка при инициализации
+loadLogsHistory();
+renderHistory();
+</script>
+</body>
+</html>

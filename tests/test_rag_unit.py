@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import httpx
+
+from core.errors import AppError
 from core.rag_lexical import lexical_overlap
-from core.rag_models import IndexCaseChunkCommand, IndexDocumentChunkCommand
+from core.rag_models import IndexCaseChunkCommand
 from core.rag_service import RagService
 from core.section_parser import parse_requirements_document
 from infrastructure.rag_memory_store import (
@@ -11,10 +14,54 @@ from infrastructure.rag_memory_store import (
     MemoryDocumentChunkRepository,
 )
 from integrations.embedding_client import (
+    EmbeddingSettings,
     HashEmbeddingClient,
+    OllamaEmbeddingClient,
     embedding_to_pgvector_literal,
     load_embedding_settings,
 )
+
+
+def test_ollama_embed_http_error_becomes_app_error(monkeypatch):
+    class _Response:
+        def raise_for_status(self) -> None:
+            request = httpx.Request("POST", "http://localhost:11434/api/embeddings")
+            response = httpx.Response(
+                500,
+                request=request,
+                json={"error": "llama-server process has terminated: signal: abort trap"},
+            )
+            raise httpx.HTTPStatusError("500", request=request, response=response)
+
+    class _Client:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return _Response()
+
+    monkeypatch.setattr(httpx, "Client", lambda timeout: _Client())
+    client = OllamaEmbeddingClient(
+        EmbeddingSettings(
+            provider="ollama",
+            api_url="http://localhost:11434/api/embeddings",
+            api_token="ollama",
+            model="nomic-embed-text",
+        )
+    )
+    try:
+        client.embed("вопрос")
+    except AppError as exc:
+        assert exc.code == "API_UNAVAILABLE"
+        assert exc.cause is not None
+        assert "HTTP 500" in exc.cause
+        assert "abort trap" in exc.cause
+        assert "macOS 14" in exc.cause
+    else:
+        raise AssertionError("expected AppError")
 
 
 def test_hash_embedding_deterministic_and_normalized():

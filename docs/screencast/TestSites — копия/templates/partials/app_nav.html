@@ -1,0 +1,25 @@
+<nav class="app-nav" data-test-id="app.nav" aria-label="Разделы QA Assistant">
+    <a href="/process-ui"
+       class="app-nav-tab{% if active_tab == 'test_cases' %} active{% endif %}"
+       data-test-id="app.nav.testCases"
+       {% if active_tab == 'test_cases' %}aria-current="page"{% endif %}>
+        Написание тест-кейсов
+    </a>
+        <a href="/requirements-assessment"
+       class="app-nav-tab{% if active_tab == 'requirements_assessment' %} active{% endif %}"
+       data-test-id="app.nav.requirementsAssessment"
+       {% if active_tab == 'requirements_assessment' %}aria-current="page"{% endif %}>
+        Предоценка требований
+    </a>
+    <a href="/logs-analysis"
+       class="app-nav-tab{% if active_tab == 'logs_analysis' %} active{% endif %}"
+       data-test-id="app.nav.logsAnalysis"
+       {% if active_tab == 'logs_analysis' %}aria-current="page"{% endif %}>
+        Анализ логов и ошибок
+    </a>
+    <span class="app-nav-tab disabled"
+          data-test-id="app.nav.apiTesting"
+          title="Раздел в разработке">
+        Тестирование API
+    </span>
+</nav>

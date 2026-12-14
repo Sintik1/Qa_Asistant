@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Предоценка требований — QA Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app_nav.css') }}">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #8A2BE2 0%, #4B0082 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            width: 100%;
+            max-width: 960px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .header {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        .header h1 { margin: 0; font-size: 28px; font-weight: 600; }
+        .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.92; }
+
+        .content { padding: 30px; }
+
+        .form-group { margin-bottom: 20px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+
+        input[type="file"], select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea {
+            min-height: 220px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        input[type="file"]:hover, select:hover, textarea:hover { border-color: #8A2BE2; }
+        input[type="file"]:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #FF8C00;
+            box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+        }
+
+        .upload-section {
+            border: 2px dashed #8A2BE2;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 24px;
+            background-color: #F8F8FF;
+        }
+
+        .section-title {
+            margin-top: 0;
+            color: #8A2BE2;
+            border-bottom: 2px solid #FF8C00;
+            padding-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .hint {
+            margin: 6px 0 0 0;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .char-count {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+        }
+
+        .actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+        .btn-primary {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+        }
+
+        .btn-secondary { background: #ececec; color: #333; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #F44336; color: white; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF8C00;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 14px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status-message.success {
+            display: block;
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #4CAF50;
+        }
+
+        .status-message.error {
+            display: block;
+            background-color: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #F44336;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: #fff;
+            width: 100%;
+            max-width: 1050px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-body {
+            padding: 16px 20px;
+            max-height: 68vh;
+            overflow: auto;
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .preview-content section {
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .preview-content h3 {
+            margin: 0 0 8px 0;
+            color: #8A2BE2;
+            font-size: 16px;
+        }
+
+        .preview-content ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .preview-content li { margin-bottom: 8px; line-height: 1.45; }
+
+        .preview-content pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .edit-block {
+            margin-top: 16px;
+            border: 1px solid #ececec;
+            border-radius: 8px;
+            padding: 12px;
+            background: #fafcff;
+        }
+
+        .edit-block textarea {
+            min-height: 180px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 12px;
+        }
+
+        .download-panel {
+            display: none;
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: 8px;
+            background: #f3fff5;
+            border: 1px solid #b9e6c1;
+        }
+
+        .download-panel p {
+            margin: 0 0 10px 0;
+            color: #2e7d32;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" data-test-id="requirements.container">
+        <div class="header" data-test-id="requirements.header">
+            <h1 data-test-id="requirements.appTitle">QA Assistant</h1>
+            <p data-test-id="requirements.appSubtitle">Помощник для QA-инженера</p>
+        </div>
+
+        {% include 'partials/app_nav.html' %}
+
+        <div class="content" data-test-id="requirements.content">
+            <h2 class="page-title" data-test-id="requirements.title">Предоценка требований</h2>
+            <p class="page-subtitle" data-test-id="requirements.subtitle">
+                Загрузите документ, проверьте извлечённый текст, запустите анализ и выгрузите отчёт.
+            </p>
+
+            <div class="upload-section" data-test-id="requirements.upload.section">
+                <h3 class="section-title" data-test-id="requirements.upload.title">1. Документ требований</h3>
+                <div class="form-group" data-test-id="requirements.field.file">
+                    <label for="requirementsFile" data-test-id="requirements.label.file">Файл (PDF, DOCX, DOC, Markdown, TXT)</label>
+                    <input type="file" id="requirementsFile" accept=".pdf,.doc,.docx,.md,.markdown,.txt" data-test-id="requirements.input.file">
+                    <p id="loadedFileHint" class="hint" style="display:none;" data-test-id="requirements.hint.loadedFile"></p>
+                    <p class="hint" data-test-id="requirements.hint.file">После выбора файла текст будет автоматически извлечён в поле ниже.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" id="parseFileBtn" class="btn btn-secondary" data-test-id="requirements.btn.parse">Извлечь текст из файла</button>
+                    <button type="button" id="clearFormBtn" class="btn btn-danger" data-test-id="requirements.btn.clear">Очистить</button>
+                </div>
+            </div>
+
+            <div class="form-group" data-test-id="requirements.field.documentText">
+                <label for="documentText" data-test-id="requirements.label.documentText">2. Текст документа (можно редактировать)</label>
+                <textarea id="documentText" placeholder="Загрузите файл или вставьте текст требований вручную..." data-test-id="requirements.input.documentText"></textarea>
+                <div class="char-count" id="charCount" data-test-id="requirements.charCount">0 символов</div>
+            </div>
+
+            <div class="form-group" data-test-id="requirements.field.taskName">
+                <label for="taskName" data-test-id="requirements.label.taskName">Название задачи</label>
+                <input type="text" id="taskName" placeholder="Например: CRM-1234 Предоценка ТЗ" data-test-id="requirements.input.taskName">
+                <p class="hint" data-test-id="requirements.hint.taskName">Если не заполнено — используется имя загруженного файла. Имя отчёта: «Предоценка и анализ требований.&lt;название&gt;».</p>
+            </div>
+
+            <div class="form-group" data-test-id="requirements.field.language">
+                <label for="languageSelect" data-test-id="requirements.label.language">Язык анализа</label>
+                <select id="languageSelect" data-test-id="requirements.select.language">
+                    <option value="auto" selected>Авто (ru/en)</option>
+                    <option value="ru">Русский</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+
+            <div class="actions-row">
+                <button type="button" id="analyzeBtn" class="btn btn-primary" data-test-id="requirements.btn.analyze">3. Запустить анализ</button>
+            </div>
+
+            <div id="loadingIndicator" class="loading" data-test-id="requirements.loading">
+                <div class="spinner" data-test-id="requirements.loading.spinner"></div>
+                <p data-test-id="requirements.loading.text">Анализ документа нейросетью Леопольд...</p>
+            </div>
+
+            <div id="statusMessage" class="status-message" data-test-id="requirements.status"></div>
+
+            <div id="downloadPanel" class="download-panel" data-test-id="requirements.downloadPanel">
+                <p data-test-id="requirements.download.title">Отчёт подтверждён. Выберите формат выгрузки:</p>
+                <div class="actions-row">
+                    <button type="button" id="downloadTxtBtn" class="btn btn-success" data-test-id="requirements.btn.downloadTxt">TXT (таблицы)</button>
+                    <button type="button" id="downloadDocxBtn" class="btn btn-success" data-test-id="requirements.btn.downloadDocx">DOCX</button>
+                    <button type="button" id="downloadPdfBtn" class="btn btn-success" data-test-id="requirements.btn.downloadPdf">PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer" data-test-id="requirements.footer">
+            <p>QA Assistant &copy; 2026</p>
+        </div>
+    </div>
+
+    <div id="previewModalOverlay" class="modal-overlay" data-test-id="requirements.preview.overlay">
+        <div class="modal" data-test-id="requirements.preview.modal">
+            <div class="modal-header" data-test-id="requirements.preview.header">
+                <strong data-test-id="requirements.preview.title">Предпросмотр анализа</strong>
+                <button type="button" id="closePreviewBtn" class="btn btn-danger" data-test-id="requirements.preview.close">Закрыть</button>
+            </div>
+            <div class="modal-body" data-test-id="requirements.preview.body">
+                <div id="previewContent" class="preview-content" data-test-id="requirements.preview.content"></div>
+                <div class="edit-block" data-test-id="requirements.preview.editBlock">
+                    <label for="analysisEdit" data-test-id="requirements.preview.editLabel"><strong>Текстовый отчёт (можно редактировать):</strong></label>
+                    <p class="hint">Отчёт в текстовом формате с таблицами. При необходимости отредактируйте перед подтверждением.</p>
+                    <textarea id="analysisEdit" data-test-id="requirements.preview.editInput"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" data-test-id="requirements.preview.footer">
+                <button type="button" id="rejectResultBtn" class="btn btn-danger" data-test-id="requirements.preview.reject">Отмена</button>
+                <button type="button" id="confirmResultBtn" class="btn btn-success" data-test-id="requirements.preview.confirm">Подтвердить и выгрузить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const requirementsFileInput = document.getElementById('requirementsFile');
+        const parseFileBtn = document.getElementById('parseFileBtn');
+        const documentTextInput = document.getElementById('documentText');
+        const charCountEl = document.getElementById('charCount');
+        const languageSelect = document.getElementById('languageSelect');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const statusMessage = document.getElementById('statusMessage');
+        const downloadPanel = document.getElementById('downloadPanel');
+
+        const previewModalOverlay = document.getElementById('previewModalOverlay');
+        const previewContent = document.getElementById('previewContent');
+        const analysisEdit = document.getElementById('analysisEdit');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const rejectResultBtn = document.getElementById('rejectResultBtn');
+        const confirmResultBtn = document.getElementById('confirmResultBtn');
+
+        const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+        const downloadDocxBtn = document.getElementById('downloadDocxBtn');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+        const clearFormBtn = document.getElementById('clearFormBtn');
+        const loadedFileHint = document.getElementById('loadedFileHint');
+        const taskNameInput = document.getElementById('taskName');
+
+        const DRAFT_STORAGE_KEY = 'qaAssistant.requirementsAssessment.draft';
+
+        let lastResultToken = null;
+        let lastAnalysis = null;
+        let lastLoadedFileName = '';
+
+        function saveDraft() {
+            try {
+                sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+                    documentText: documentTextInput.value || '',
+                    language: languageSelect.value || 'auto',
+                    fileName: lastLoadedFileName || '',
+                    taskName: taskNameInput ? (taskNameInput.value || '') : ''
+                }));
+            } catch (_) {}
+        }
+
+        function loadDraft() {
+            try {
+                const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+                if (!raw) return;
+
+                const draft = JSON.parse(raw);
+                if (typeof draft.documentText === 'string') {
+                    documentTextInput.value = draft.documentText;
+                }
+                if (draft.language) {
+                    languageSelect.value = draft.language;
+                }
+                if (draft.fileName) {
+                    lastLoadedFileName = draft.fileName;
+                    showLoadedFileHint(draft.fileName);
+                }
+                if (taskNameInput && typeof draft.taskName === 'string') {
+                    taskNameInput.value = draft.taskName;
+                }
+                updateCharCount();
+            } catch (_) {}
+        }
+
+        function clearDraftStorage() {
+            try {
+                sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+            } catch (_) {}
+        }
+
+        function showLoadedFileHint(fileName) {
+            if (!fileName) {
+                hideLoadedFileHint();
+                return;
+            }
+            loadedFileHint.textContent = `Загруженный документ: ${fileName}`;
+            loadedFileHint.style.display = 'block';
+        }
+
+        function hideLoadedFileHint() {
+            loadedFileHint.textContent = '';
+            loadedFileHint.style.display = 'none';
+        }
+
+        function clearForm(options = {}) {
+            const { keepStatus = false } = options;
+
+            documentTextInput.value = '';
+            requirementsFileInput.value = '';
+            languageSelect.value = 'auto';
+            if (taskNameInput) {
+                taskNameInput.value = '';
+            }
+            lastLoadedFileName = '';
+            hideLoadedFileHint();
+            updateCharCount();
+            clearDraftStorage();
+
+            if (!keepStatus) {
+                hideStatus();
+            }
+            downloadPanel.style.display = 'none';
+        }
+
+        function updateCharCount() {
+            const len = (documentTextInput.value || '').length;
+            charCountEl.textContent = `${len} символов`;
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+        }
+
+        function hideStatus() {
+            statusMessage.className = 'status-message';
+            statusMessage.textContent = '';
+        }
+
+        function setLoading(isLoading, text) {
+            loadingIndicator.style.display = isLoading ? 'block' : 'none';
+            if (text) {
+                loadingIndicator.querySelector('p').textContent = text;
+            }
+            analyzeBtn.disabled = isLoading;
+            parseFileBtn.disabled = isLoading;
+            clearFormBtn.disabled = isLoading;
+        }
+
+        async function parseSelectedFile() {
+            const file = requirementsFileInput.files && requirementsFileInput.files[0];
+            if (!file) {
+                showStatus('Выберите файл документа.', 'error');
+                return;
+            }
+
+            if (taskNameInput && !taskNameInput.value.trim()) {
+                const baseName = file.name.replace(/\.[^.]+$/i, '');
+                if (baseName) {
+                    taskNameInput.value = baseName;
+                }
+            }
+
+            hideStatus();
+            setLoading(true, 'Извлечение текста из документа...');
+            downloadPanel.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const resp = await fetch('/requirements-assessment/parse-document', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.message || data.error || 'Ошибка извлечения текста');
+                }
+
+                documentTextInput.value = data.text || '';
+                lastLoadedFileName = file.name || '';
+                showLoadedFileHint(lastLoadedFileName);
+                updateCharCount();
+                saveDraft();
+                showStatus(
+                    `Текст извлечён (${data.source_format || 'unknown'}, ${data.char_count || 0} символов).`,
+                    'success'
+                );
+            } catch (err) {
+                showStatus(err.message || 'Не удалось извлечь текст', 'error');
+            } finally {
+                setLoading(false, 'Анализ документа нейросетью Леопольд...');
+            }
+        }
+
+        function openPreviewModal(html, analysis, previewText) {
+            previewContent.innerHTML = html || '<p>Пустой предпросмотр.</p>';
+            lastAnalysis = analysis;
+            analysisEdit.value = previewText || '';
+            previewModalOverlay.style.display = 'flex';
+        }
+
+        function closePreviewModal() {
+            previewModalOverlay.style.display = 'none';
+        }
+
+        async function runAnalysis() {
+            const documentText = (documentTextInput.value || '').trim();
+            if (!documentText) {
+                showStatus('Заполните текст документа или загрузите файл.', 'error');
+                return;
+            }
+
+            hideStatus();
+            downloadPanel.style.display = 'none';
+            setLoading(true);
+
+            try {
+                const resp = await fetch('/requirements-assessment/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        document_text: documentText,
+                        language: languageSelect.value,
+                        task_name: taskNameInput ? taskNameInput.value.trim() : '',
+                        source_filename: lastLoadedFileName || ''
+                    })
+                });
+                const data = await resp.json();
+
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.message || data.error || 'Ошибка анализа');
+                }
+
+                lastResultToken = data.token;
+                openPreviewModal(data.preview_html, data.analysis, data.preview_text);
+                clearForm({ keepStatus: true });
+                showStatus('Анализ выполнен. Проверьте предпросмотр.', 'success');
+            } catch (err) {
+                showStatus(err.message || 'Не удалось выполнить анализ', 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function rejectResult() {
+            if (!lastResultToken) {
+                closePreviewModal();
+                return;
+            }
+            try {
+                await fetch(`/requirements-assessment/reject/${lastResultToken}`, { method: 'POST' });
+            } catch (_) {}
+            lastResultToken = null;
+            lastAnalysis = null;
+            closePreviewModal();
+            downloadPanel.style.display = 'none';
+            showStatus('Результат отменён.', 'error');
+        }
+
+        async function confirmResult() {
+            if (!lastResultToken) return;
+
+            let analysisPayload = lastAnalysis;
+            const editedText = (analysisEdit.value || '').trim();
+
+            confirmResultBtn.disabled = true;
+            try {
+                const resp = await fetch(`/requirements-assessment/confirm/${lastResultToken}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        analysis: analysisPayload,
+                        text_report: editedText
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.message || data.error || 'Ошибка подтверждения');
+                }
+
+                closePreviewModal();
+                downloadPanel.style.display = 'block';
+                showStatus('Анализ подтверждён. Выберите формат выгрузки ниже.', 'success');
+            } catch (err) {
+                showStatus(err.message || 'Не удалось подтвердить результат', 'error');
+            } finally {
+                confirmResultBtn.disabled = false;
+            }
+        }
+
+        function downloadReport(format) {
+            if (!lastResultToken) {
+                showStatus('Нет подтверждённого результата для выгрузки.', 'error');
+                return;
+            }
+            window.location.href = `/requirements-assessment/download/${lastResultToken}?format=${encodeURIComponent(format)}`;
+        }
+
+        function handleClearForm() {
+            clearForm();
+            lastResultToken = null;
+            lastAnalysis = null;
+            closePreviewModal();
+            showStatus('Форма очищена.', 'success');
+        }
+
+        documentTextInput.addEventListener('input', () => {
+            updateCharCount();
+            saveDraft();
+        });
+        languageSelect.addEventListener('change', saveDraft);
+        parseFileBtn.addEventListener('click', parseSelectedFile);
+        requirementsFileInput.addEventListener('change', parseSelectedFile);
+        analyzeBtn.addEventListener('click', runAnalysis);
+        clearFormBtn.addEventListener('click', handleClearForm);
+        closePreviewBtn.addEventListener('click', rejectResult);
+        rejectResultBtn.addEventListener('click', rejectResult);
+        confirmResultBtn.addEventListener('click', confirmResult);
+        previewModalOverlay.addEventListener('click', (e) => {
+            if (e.target === previewModalOverlay) rejectResult();
+        });
+        downloadTxtBtn.addEventListener('click', () => downloadReport('txt'));
+        downloadDocxBtn.addEventListener('click', () => downloadReport('docx'));
+        downloadPdfBtn.addEventListener('click', () => downloadReport('pdf'));
+
+        loadDraft();
+        updateCharCount();
+    </script>
+</body>
+</html>

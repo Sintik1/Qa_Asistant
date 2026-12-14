@@ -12,6 +12,7 @@ class AppError(Exception):
     code: str
     status_code: int = 400
     message: str | None = None
+    cause: str | None = None
 
     def __post_init__(self) -> None:
         if self.message is None:
@@ -19,7 +20,10 @@ class AppError(Exception):
         super().__init__(self.message)
 
     def to_dict(self) -> dict[str, dict[str, str]]:
-        return {"error": {"code": self.code, "message": self.message or ""}}
+        error = {"code": self.code, "message": self.message or ""}
+        if self.cause:
+            error["cause"] = self.cause
+        return {"error": error}
 
 
 class NotFoundError(AppError):

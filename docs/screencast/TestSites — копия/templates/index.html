@@ -1,0 +1,1395 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Написание тест-кейсов — QA Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app_nav.css') }}">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #8A2BE2 0%, #4B0082 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            width: 100%;
+            max-width: 900px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        input[type="file"], textarea, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="file"]:hover, textarea:hover, select:hover {
+            border-color: #8A2BE2;
+        }
+        
+        input[type="file"]:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #FF8C00;
+            box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+        }
+        
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .upload-section {
+            border: 2px dashed #8A2BE2;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            background-color: #F8F8FF;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            background-color: #F0F0FF;
+            border-color: #FF8C00;
+        }
+        
+        .section-title {
+            margin-top: 0;
+            color: #8A2BE2;
+            border-bottom: 2px solid #FF8C00;
+            padding-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF8C00;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .status-message {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .success {
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #4CAF50;
+        }
+        
+        .error {
+            background-color: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #F44336;
+        }
+        
+        .submit-button {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 15px 25px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3);
+        }
+        
+        .submit-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(138, 43, 226, 0.4);
+        }
+        
+        .submit-button:active {
+            transform: translateY(0);
+        }
+        
+        .submit-button:disabled {
+            background: #CCCCCC;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+        
+        .highlight {
+            color: #FF8C00;
+            font-weight: 600;
+        }
+        
+        /* Добавленные стили для управления промтами */
+        .prompts-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #F0F8FF;
+            border-radius: 8px;
+            border: 1px solid #8A2BE2;
+        }
+        
+        .prompt-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #8A2BE2;
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: #F44336;
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .prompt-form {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #FFF8DC;
+            border-radius: 8px;
+            border: 1px solid #FFD700;
+            display: none;
+        }
+        
+        .prompt-form.active {
+            display: block;
+        }
+        
+        .prompt-list {
+            margin-top: 15px;
+        }
+        
+        .prompt-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            background-color: #F8F8FF;
+            border-radius: 5px;
+            border-left: 4px solid #FF8C00;
+        }
+        
+        .prompt-item h4 {
+            margin: 0 0 5px 0;
+            color: #8A2BE2;
+        }
+        
+        .prompt-item p {
+            margin: 0;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .prompt-item button {
+            margin-top: 5px;
+        }
+
+        #prompt {
+            min-height: 220px;
+            resize: vertical;
+        }
+
+        .prompt-char-count {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* Модальное окно предпросмотра */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: #fff;
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-body {
+            padding: 16px 20px;
+            max-height: 65vh;
+            overflow: auto;
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .preview-table th, .preview-table td {
+            border: 1px solid #e6e6e6;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+
+        .preview-table th {
+            background: #fafafa;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .feedback-block {
+            margin-top: 14px;
+            border: 1px solid #ececec;
+            border-radius: 8px;
+            padding: 10px;
+            background: #fafcff;
+        }
+
+        .feedback-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .feedback-block textarea {
+            width: 100%;
+            min-height: 68px;
+            resize: vertical;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" data-test-id="process.container">
+        <div class="header" data-test-id="process.header">
+            <h1 data-test-id="process.appTitle">QA Assistant</h1>
+            <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.92;" data-test-id="process.appSubtitle">Помощник для QA-инженера</p>
+        </div>
+
+        {% include 'partials/app_nav.html' %}
+        
+        <div class="content" data-test-id="process.content">
+            <h2 class="page-title" data-test-id="process.title">Написание тест-кейсов</h2>
+            <p class="page-subtitle" data-test-id="process.subtitle">Генерация тест-кейсов из документов ФД/HLD с помощью нейросети Леопольд.</p>
+
+            <form id="documentForm" action="/process" method="post" enctype="multipart/form-data" data-test-id="process.form">
+                <div class="upload-section" data-test-id="process.upload.section">
+                    <h3 class="section-title" data-test-id="process.upload.title">Загрузка файлов</h3>
+                    <div class="form-group" data-test-id="process.upload.requirements">
+                        <label for="requirements_file" data-test-id="process.label.requirementsFile">Файл требований (.docx)</label>
+                        <input type="file" id="requirements_file" name="requirements_file" accept=".docx,.doc" data-test-id="process.input.requirementsFile">
+                    </div>
+                    
+                    <div class="form-group" data-test-id="process.upload.templates">
+                        <label for="templates_file" data-test-id="process.label.templatesFile">Шаблоны тестовых сценариев (.docx)</label>
+                        <input type="file" id="templates_file" name="templates_file" accept=".docx,.doc" data-test-id="process.input.templatesFile">
+                    </div>
+
+                    <div class="form-group" data-test-id="process.field.taskName">
+                        <label for="task_name" data-test-id="process.label.taskName">Название задачи</label>
+                        <input type="text" id="task_name" name="task_name" placeholder="Например: CRM-1234 Маршрутизация заявок на ТО" data-test-id="process.input.taskName">
+                        <p class="hint" style="margin-top:6px;font-size:13px;color:#666;">Если не заполнено — используется имя файла требований. Имя скачиваемого CSV: «Тест кейсы.&lt;название&gt;.csv».</p>
+                    </div>
+                </div>
+                
+                <div class="form-group" data-test-id="process.field.prompt">
+                    <label for="prompt" data-test-id="process.label.prompt">Промт для нейросети Леопольд</label>
+                    <textarea id="prompt" name="prompt" rows="12" placeholder="Введите промт для генерации тест-кейсов..." data-test-id="process.input.prompt"></textarea>
+                    <div id="promptCharCount" class="prompt-char-count" data-test-id="process.prompt.charCount">0 символов в промте</div>
+                </div>
+
+                <div class="form-group" data-test-id="process.field.projectId">
+                    <label for="project_id" data-test-id="process.label.projectId">ID проекта (для контекста и обучения)</label>
+                    <select id="project_id" name="project_id" data-test-id="process.select.projectId">
+                        <option value="default" selected>default</option>
+                    </select>
+                </div>
+                
+                <!-- Секция управления промтами -->
+                <div class="prompts-section" data-test-id="process.prompts.section">
+                    <h3 class="section-title" data-test-id="process.prompts.title">Управление промтами</h3>
+                    <div class="prompt-actions" data-test-id="process.prompts.actions">
+                        <button type="button" id="addPromptBtn" class="btn btn-primary" data-test-id="process.prompts.add">Добавить промт</button>
+                        <button type="button" id="refreshPromptsBtn" class="btn btn-success" data-test-id="process.prompts.refresh">Обновить список</button>
+                    </div>
+                    
+                    <div id="promptForm" class="prompt-form" data-test-id="process.prompts.form">
+                        <h4 data-test-id="process.prompts.form.title">Сохранить текущий промт</h4>
+                        <div class="form-group" data-test-id="process.prompts.form.name">
+                            <label for="newPromptName" data-test-id="process.prompts.form.label.name">Имя промта</label>
+                            <input type="text" id="newPromptName" name="newPromptName" placeholder="Введите имя промта" data-test-id="process.prompts.form.input.name">
+                        </div>
+                        <div class="form-group" data-test-id="process.prompts.form.content">
+                            <label for="newPromptContent" data-test-id="process.prompts.form.label.content">Содержание промта</label>
+                            <textarea id="newPromptContent" name="newPromptContent" rows="3" placeholder="Введите содержание промта" data-test-id="process.prompts.form.input.content"></textarea>
+                        </div>
+                        <div class="prompt-actions" data-test-id="process.prompts.form.actions">
+                            <button type="button" id="savePromptBtn" class="btn btn-success" data-test-id="process.prompts.form.save">Сохранить</button>
+                            <button type="button" id="cancelPromptBtn" class="btn btn-danger" data-test-id="process.prompts.form.cancel">Отмена</button>
+                        </div>
+                    </div>
+                    
+                    <div id="promptsList" class="prompt-list" data-test-id="process.prompts.list">
+                        <!-- Здесь будут отображаться сохраненные промты -->
+                    </div>
+                </div>
+
+                <!-- Секция управления шаблонами промта -->
+                <div class="prompts-section" data-test-id="process.templates.section">
+                    <h3 class="section-title" data-test-id="process.templates.title">Управление шаблонами</h3>
+                    <div class="prompt-actions" data-test-id="process.templates.actions">
+                        <button type="button" id="addTemplateBtn" class="btn btn-primary" data-test-id="process.templates.add">Добавить шаблон</button>
+                        <button type="button" id="refreshTemplatesBtn" class="btn btn-success" data-test-id="process.templates.refresh">Обновить список</button>
+                    </div>
+
+                    <div id="templateForm" class="prompt-form" data-test-id="process.templates.form">
+                        <h4 data-test-id="process.templates.form.title">Сохранить шаблон</h4>
+                        <div class="form-group" data-test-id="process.templates.form.name">
+                            <label for="newTemplateName" data-test-id="process.templates.form.label.name">Имя шаблона</label>
+                            <input type="text" id="newTemplateName" name="newTemplateName" placeholder="Введите имя шаблона" data-test-id="process.templates.form.input.name">
+                        </div>
+                        <div class="form-group" data-test-id="process.templates.form.content">
+                            <label for="newTemplateContent" data-test-id="process.templates.form.label.content">Содержание шаблона</label>
+                            <textarea id="newTemplateContent" name="newTemplateContent" rows="3" placeholder="Введите содержание шаблона" data-test-id="process.templates.form.input.content"></textarea>
+                        </div>
+                        <div class="prompt-actions" data-test-id="process.templates.form.actions">
+                            <button type="button" id="saveTemplateBtn" class="btn btn-success" data-test-id="process.templates.form.save">Сохранить</button>
+                            <button type="button" id="cancelTemplateBtn" class="btn btn-danger" data-test-id="process.templates.form.cancel">Отмена</button>
+                        </div>
+                    </div>
+
+                    <div id="templatesList" class="prompt-list" data-test-id="process.templates.list">
+                        <!-- Здесь будут отображаться сохраненные шаблоны -->
+                    </div>
+                </div>
+                
+                <div id="loadingIndicator" class="loading" data-test-id="process.loading">
+                    <div class="spinner" data-test-id="process.loading.spinner"></div>
+                    <p data-test-id="process.loading.text">Обработка данными нейросетью Леопольд...</p>
+                </div>
+                
+                <div id="statusMessage" class="status-message" style="display: none;" data-test-id="process.status"></div>
+                
+                <button type="submit" id="submitButton" class="submit-button" data-test-id="process.submit">Отправить на обработку нейросетью Леопольд</button>
+            </form>
+        </div>
+        
+        <div class="footer" data-test-id="process.footer">
+            <p data-test-id="process.footer.text">Система автоматической генерации тест-кейсов | <span class="highlight">РТК</span></p>
+        </div>
+    </div>
+
+    <!-- Модалка предпросмотра результата -->
+    <div id="previewModalOverlay" class="modal-overlay" data-test-id="process.preview.overlay">
+        <div class="modal" data-test-id="process.preview.modal">
+            <div class="modal-header" data-test-id="process.preview.header">
+                <div>
+                    <strong data-test-id="process.preview.title">Предпросмотр тест-кейсов</strong>
+                </div>
+                <button type="button" id="closePreviewBtn" class="btn btn-danger" data-test-id="process.preview.close">Закрыть</button>
+            </div>
+            <div class="modal-body" data-test-id="process.preview.body">
+                <div id="previewInfo" style="margin-bottom: 10px; color:#333;" data-test-id="process.preview.info"></div>
+                <div id="previewTableContainer" data-test-id="process.preview.tableContainer"></div>
+                <div class="feedback-block" data-test-id="process.preview.feedback">
+                    <div class="feedback-row" data-test-id="process.preview.feedback.row1">
+                        <label for="resultRating" data-test-id="process.preview.feedback.label.rating"><strong>Оценка результата:</strong></label>
+                        <select id="resultRating" data-test-id="process.preview.feedback.select.rating">
+                            <option value="10">10 - Отлично</option>
+                            <option value="9">9</option>
+                            <option value="8">8</option>
+                            <option value="7">7</option>
+                            <option value="6">6</option>
+                            <option value="5">5 - Нормально</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                            <option value="1">1 - Плохо</option>
+                        </select>
+                    </div>
+                    <label for="resultComment" data-test-id="process.preview.feedback.label.comment"><strong>Комментарий (что улучшить/что понравилось):</strong></label>
+                    <textarea id="resultComment" placeholder="Например: Хорошо покрыты позитивные сценарии, но не хватает негативных проверок." data-test-id="process.preview.feedback.input.comment"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" data-test-id="process.preview.footer">
+                <button type="button" id="rejectResultBtn" class="btn btn-danger" data-test-id="process.preview.reject">Отмена</button>
+                <button type="button" id="confirmResultBtn" class="btn btn-success" data-test-id="process.preview.confirm">ОК</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Переменные для хранения данных
+        let savedPrompts = [];
+        let savedTemplates = [];
+        
+        // DOM элементы
+        const addPromptBtn = document.getElementById('addPromptBtn');
+        const promptForm = document.getElementById('promptForm');
+        const savePromptBtn = document.getElementById('savePromptBtn');
+        const cancelPromptBtn = document.getElementById('cancelPromptBtn');
+        const refreshPromptsBtn = document.getElementById('refreshPromptsBtn');
+        const promptsList = document.getElementById('promptsList');
+        const addTemplateBtn = document.getElementById('addTemplateBtn');
+        const templateForm = document.getElementById('templateForm');
+        const saveTemplateBtn = document.getElementById('saveTemplateBtn');
+        const cancelTemplateBtn = document.getElementById('cancelTemplateBtn');
+        const refreshTemplatesBtn = document.getElementById('refreshTemplatesBtn');
+        const templatesList = document.getElementById('templatesList');
+
+        // Предпросмотр результата
+        const previewModalOverlay = document.getElementById('previewModalOverlay');
+        const previewTableContainer = document.getElementById('previewTableContainer');
+        const previewInfo = document.getElementById('previewInfo');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const confirmResultBtn = document.getElementById('confirmResultBtn');
+        const rejectResultBtn = document.getElementById('rejectResultBtn');
+        const resultRatingInput = document.getElementById('resultRating');
+        const resultCommentInput = document.getElementById('resultComment');
+        const projectIdInput = document.getElementById('project_id');
+        let lastResultToken = null;
+        let lastDownloadFilename = 'test_cases.csv';
+        
+        // Функция для загрузки промтов
+        async function loadPrompts() {
+            try {
+                const response = await fetch('/get-prompts');
+                const data = await response.json();
+                
+                if (data.prompts) {
+                    savedPrompts = data.prompts;
+                    renderPromptsList();
+                }
+            } catch (error) {
+                console.error('Ошибка при загрузке промтов:', error);
+            }
+        }
+        
+        // Функция для отображения списка промтов
+        function renderPromptsList() {
+            promptsList.innerHTML = '';
+            
+            if (savedPrompts.length === 0) {
+                promptsList.innerHTML = '<p>Нет сохраненных промтов</p>';
+                return;
+            }
+            
+            savedPrompts.forEach(prompt => {
+                const promptElement = document.createElement('div');
+                promptElement.className = 'prompt-item';
+                promptElement.innerHTML = `
+                    <h4>${prompt.name}</h4>
+                    <p>${prompt.content.substring(0, 100)}${prompt.content.length > 100 ? '...' : ''}</p>
+                    <button type="button" class="btn btn-success" onclick="usePrompt(${prompt.id})">Выбрать</button>
+                    <button type="button" class="btn btn-danger" onclick="deletePrompt(${prompt.id})">Удалить</button>
+                `;
+                promptsList.appendChild(promptElement);
+            });
+        }
+        
+        // Функция для использования промта
+        function usePrompt(promptId) {
+            const prompt = savedPrompts.find(p => p.id === promptId);
+            if (prompt) {
+                document.getElementById('prompt').value = prompt.content;
+                updatePromptCharCount();
+                alert(`Промт "${prompt.name}" выбран!`);
+            }
+        }
+        
+        // Функция для удаления промта
+        async function deletePrompt(promptId) {
+            if (!confirm('Вы уверены, что хотите удалить этот промт?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/delete-prompt/${promptId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    // Обновляем список промтов
+                    loadPrompts();
+                    alert('Промт успешно удален!');
+                } else {
+                    const error = await response.json();
+                    alert(`Ошибка при удалении: ${error.error || 'Неизвестная ошибка'}`);
+                }
+            } catch (error) {
+                console.error('Ошибка при удалении промта:', error);
+                alert('Ошибка при удалении промта');
+            }
+        }
+        
+        // Функция для сохранения нового промта
+        async function savePrompt() {
+            const name = document.getElementById('newPromptName').value;
+            const content = document.getElementById('newPromptContent').value;
+            
+            if (!name || !content) {
+                alert('Пожалуйста, заполните все поля');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/save-prompt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        content: content
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Очищаем форму
+                    document.getElementById('newPromptName').value = '';
+                    document.getElementById('newPromptContent').value = '';
+                    
+                    // Скрываем форму
+                    promptForm.classList.remove('active');
+                    
+                    // Обновляем список промтов
+                    loadPrompts();
+                    
+                    alert('Промт успешно сохранен!');
+                } else {
+                    alert(`Ошибка при сохранении: ${result.error || 'Неизвестная ошибка'}`);
+                }
+            } catch (error) {
+                console.error('Ошибка при сохранении промта:', error);
+                alert('Ошибка при сохранении промта');
+            }
+        }
+
+        // Функция для загрузки шаблонов
+        async function loadTemplates() {
+            try {
+                const response = await fetch('/get-templates');
+                const data = await response.json();
+
+                if (data.templates) {
+                    savedTemplates = data.templates;
+                    renderTemplatesList();
+                }
+            } catch (error) {
+                console.error('Ошибка при загрузке шаблонов:', error);
+            }
+        }
+
+        // Функция для отображения списка шаблонов
+        function renderTemplatesList() {
+            templatesList.innerHTML = '';
+
+            if (savedTemplates.length === 0) {
+                templatesList.innerHTML = '<p>Нет сохраненных шаблонов</p>';
+                return;
+            }
+
+            savedTemplates.forEach(template => {
+                const templateElement = document.createElement('div');
+                templateElement.className = 'prompt-item';
+                templateElement.innerHTML = `
+                    <h4>${template.name}</h4>
+                    <p>${template.content.substring(0, 100)}${template.content.length > 100 ? '...' : ''}</p>
+                    <button type="button" class="btn btn-success" onclick="useTemplate(${template.id})">Выбрать</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteTemplate(${template.id})">Удалить</button>
+                `;
+                templatesList.appendChild(templateElement);
+            });
+        }
+
+        // Функция для использования шаблона
+        function useTemplate(templateId) {
+            const template = savedTemplates.find(t => t.id === templateId);
+            if (!template) return;
+
+            const promptEl = document.getElementById('prompt');
+            const placeholder = '*Вставить шаблон*';
+            const currentPrompt = promptEl.value || '';
+
+            if (currentPrompt.includes(placeholder)) {
+                promptEl.value = currentPrompt.replace(placeholder, template.content);
+            } else {
+                promptEl.value = currentPrompt.trim()
+                    ? `${currentPrompt}\n\n${template.content}`
+                    : template.content;
+            }
+            alert(`Шаблон "${template.name}" выбран!`);
+        }
+
+        // Функция для удаления шаблона
+        async function deleteTemplate(templateId) {
+            if (!confirm('Вы уверены, что хотите удалить этот шаблон?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/delete-template/${templateId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                if (response.ok) {
+                    loadTemplates();
+                    alert('Шаблон успешно удален!');
+                } else {
+                    const error = await response.json();
+                    alert(`Ошибка при удалении: ${error.error || 'Неизвестная ошибка'}`);
+                }
+            } catch (error) {
+                console.error('Ошибка при удалении шаблона:', error);
+                alert('Ошибка при удалении шаблона');
+            }
+        }
+
+        // Функция для сохранения нового шаблона
+        async function saveTemplate() {
+            const name = document.getElementById('newTemplateName').value;
+            const content = document.getElementById('newTemplateContent').value;
+
+            if (!name || !content) {
+                alert('Пожалуйста, заполните все поля шаблона');
+                return;
+            }
+
+            try {
+                const response = await fetch('/save-template', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        content: content
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('newTemplateName').value = '';
+                    document.getElementById('newTemplateContent').value = '';
+                    templateForm.classList.remove('active');
+                    loadTemplates();
+                    alert('Шаблон успешно сохранен!');
+                } else {
+                    alert(`Ошибка при сохранении: ${result.error || 'Неизвестная ошибка'}`);
+                }
+            } catch (error) {
+                console.error('Ошибка при сохранении шаблона:', error);
+                alert('Ошибка при сохранении шаблона');
+            }
+        }
+        
+        // События
+        addPromptBtn.addEventListener('click', () => {
+            promptForm.classList.add('active');
+        });
+        
+        cancelPromptBtn.addEventListener('click', () => {
+            promptForm.classList.remove('active');
+            document.getElementById('newPromptName').value = '';
+            document.getElementById('newPromptContent').value = '';
+        });
+        
+        savePromptBtn.addEventListener('click', savePrompt);
+        
+        refreshPromptsBtn.addEventListener('click', loadPrompts);
+        
+        addTemplateBtn.addEventListener('click', () => {
+            templateForm.classList.add('active');
+        });
+        
+        cancelTemplateBtn.addEventListener('click', () => {
+            templateForm.classList.remove('active');
+            document.getElementById('newTemplateName').value = '';
+            document.getElementById('newTemplateContent').value = '';
+        });
+        
+        saveTemplateBtn.addEventListener('click', saveTemplate);
+        refreshTemplatesBtn.addEventListener('click', loadTemplates);
+        
+        // Обработка загрузки файла требований
+        const requirementsFileInput = document.getElementById('requirements_file');
+        const taskNameInput = document.getElementById('task_name');
+        const promptTextarea = document.getElementById('prompt');
+        const promptCharCount = document.getElementById('promptCharCount');
+
+        const REQUIREMENTS_PLACEHOLDER_PATTERNS = [
+            '*Тут вставить текстовый формат документа*',
+            '*Тут текст требований*',
+            '*Тут вставить текст требований*',
+            '*Тут вставить документ*',
+            '<ТУТ БУДЕТ ВСТАВЛЕН ТЕКСТ ДОКУМЕНТА>',
+            '<ТУТ БУДЕТ ВСТАВЛЕН ТЕКСТ ТРЕБОВАНИЙ>'
+        ];
+
+        function updatePromptCharCount() {
+            if (!promptCharCount || !promptTextarea) return;
+            const len = (promptTextarea.value || '').length;
+            promptCharCount.textContent = `${len.toLocaleString('ru-RU')} символов в промте`;
+        }
+
+        function replacePlaceholderCaseInsensitive(text, placeholder, replacement) {
+            const pattern = new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            if (!pattern.test(text)) {
+                return null;
+            }
+            return text.replace(pattern, replacement);
+        }
+
+        function insertRequirementsTextIntoPrompt(currentPrompt, extractedText) {
+            const trimmedPrompt = (currentPrompt || '').trim();
+            const trimmedExtracted = (extractedText || '').trim();
+            if (!trimmedExtracted) {
+                return currentPrompt || '';
+            }
+            if (!trimmedPrompt) {
+                return trimmedExtracted;
+            }
+
+            for (const pattern of REQUIREMENTS_PLACEHOLDER_PATTERNS) {
+                const replaced = replacePlaceholderCaseInsensitive(currentPrompt, pattern, trimmedExtracted);
+                if (replaced !== null) {
+                    return replaced;
+                }
+            }
+
+            let insertPosition = currentPrompt.length;
+            const doubleNewlineIndex = currentPrompt.indexOf('\n\n');
+            if (doubleNewlineIndex !== -1) {
+                insertPosition = doubleNewlineIndex + 2;
+            } else {
+                const singleNewlineIndex = currentPrompt.indexOf('\n');
+                if (singleNewlineIndex !== -1) {
+                    insertPosition = singleNewlineIndex + 1;
+                }
+            }
+
+            const beforeText = currentPrompt.substring(0, insertPosition);
+            const afterText = currentPrompt.substring(insertPosition);
+            if (afterText.trim()) {
+                return beforeText + '\n\n' + trimmedExtracted + '\n\n' + afterText;
+            }
+            return beforeText + '\n\n' + trimmedExtracted;
+        }
+
+        if (promptTextarea) {
+            promptTextarea.addEventListener('input', updatePromptCharCount);
+            updatePromptCharCount();
+        }
+        
+        requirementsFileInput.addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (taskNameInput && !taskNameInput.value.trim()) {
+                const baseName = file.name.replace(/\.[^.]+$/i, '');
+                if (baseName) {
+                    taskNameInput.value = baseName;
+                }
+            }
+            
+            // Проверяем расширение файла
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.docx') && !fileName.endsWith('.doc')) {
+                alert('Пожалуйста, выберите файл формата .docx или .doc');
+                return;
+            }
+            
+            // Показываем индикатор загрузки
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            loadingIndicator.style.display = 'block';
+            loadingIndicator.querySelector('p').textContent = 'Извлечение текста из документа...';
+            
+            try {
+                // Создаем FormData для отправки файла
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                // Отправляем файл на сервер для извлечения текста
+                const response = await fetch('/extract-text', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.text) {
+                    const currentPrompt = promptTextarea.value;
+                    const extractedText = result.text.trim();
+                    const usedPlaceholder = REQUIREMENTS_PLACEHOLDER_PATTERNS.some((pattern) => {
+                        const patternRe = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                        return patternRe.test(currentPrompt);
+                    });
+
+                    promptTextarea.value = insertRequirementsTextIntoPrompt(currentPrompt, extractedText);
+                    updatePromptCharCount();
+                    
+                    const statusMessage = document.getElementById('statusMessage');
+                    statusMessage.className = 'status-message success';
+                    const charCount = Number(result.char_count || extractedText.length);
+                    statusMessage.textContent = usedPlaceholder
+                        ? `Текст требований вставлен вместо плейсхолдера (${charCount.toLocaleString('ru-RU')} симв.). Прокрутите поле промта, чтобы увидеть весь документ.`
+                        : `Текст из документа добавлен в промт (${charCount.toLocaleString('ru-RU')} симв.). Прокрутите поле промта, чтобы увидеть весь документ.`;
+                    statusMessage.style.display = 'block';
+                    
+                    // Скрываем сообщение через 3 секунды
+                    setTimeout(() => {
+                        statusMessage.style.display = 'none';
+                    }, 3000);
+                } else {
+                    throw new Error(result.error || 'Не удалось извлечь текст из файла');
+                }
+            } catch (error) {
+                console.error('Ошибка при извлечении текста:', error);
+                const statusMessage = document.getElementById('statusMessage');
+                statusMessage.className = 'status-message error';
+                statusMessage.textContent = 'Ошибка при извлечении текста: ' + error.message;
+                statusMessage.style.display = 'block';
+            } finally {
+                // Скрываем индикатор загрузки
+                loadingIndicator.style.display = 'none';
+            }
+        });
+        
+        // Обработка загрузки файла шаблонов сценариев
+        const templatesFileInput = document.getElementById('templates_file');
+        
+        // Позволяет выбирать один и тот же файл повторно (браузер иначе может не вызвать change)
+        requirementsFileInput.addEventListener('click', function() {
+            this.value = '';
+        });
+        
+        templatesFileInput.addEventListener('click', function() {
+            this.value = '';
+        });
+        
+        templatesFileInput.addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // Проверяем расширение файла
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.docx') && !fileName.endsWith('.doc')) {
+                alert('Пожалуйста, выберите файл формата .docx или .doc');
+                return;
+            }
+            
+            // Показываем индикатор загрузки
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            loadingIndicator.style.display = 'block';
+            loadingIndicator.querySelector('p').textContent = 'Извлечение текста из шаблонов...';
+            
+            try {
+                // Создаем FormData для отправки файла
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                // Отправляем файл на сервер для извлечения текста
+                const response = await fetch('/extract-text', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.text) {
+                    // Ищем и заменяем фразу-плейсхолдер для шаблонов
+                    const currentPrompt = promptTextarea.value;
+                    const extractedText = result.text.trim();
+                    
+                    // Варианты фраз для поиска (с учетом возможных вариаций)
+                    const placeholderPatterns = [
+                        '*Вставить шаблон*',
+                        '*Тут вставить шаблоны сценариев*',
+                        '*Тут вставить шаблон сценариев*',
+                        '*Тут вставить шаблон интеграционного сценария*',
+                        '*Тут вставить шаблон интеграционного сценария"*',
+                        '*Тут вставить шаблон*',
+                        '*Тут вставить шаблоны*'
+                    ];
+                    
+                    let foundPattern = null;
+                    let newPrompt = currentPrompt;
+                    
+                    // Ищем первый подходящий паттерн
+                    for (const pattern of placeholderPatterns) {
+                        if (currentPrompt.includes(pattern)) {
+                            foundPattern = pattern;
+                            // Заменяем паттерн на текст из файла
+                            newPrompt = currentPrompt.replace(pattern, extractedText);
+                            break;
+                        }
+                    }
+                    
+                    if (foundPattern) {
+                        promptTextarea.value = newPrompt;
+                        
+                        // Показываем сообщение об успехе
+                        const statusMessage = document.getElementById('statusMessage');
+                        statusMessage.className = 'status-message success';
+                        statusMessage.textContent = 'Текст из шаблонов успешно вставлен в промт!';
+                        statusMessage.style.display = 'block';
+                        
+                        // Скрываем сообщение через 3 секунды
+                        setTimeout(() => {
+                            statusMessage.style.display = 'none';
+                        }, 3000);
+                    } else {
+                        // Если паттерн не найден, добавляем текст в конец с предупреждением
+                        const statusMessage = document.getElementById('statusMessage');
+                        statusMessage.className = 'status-message error';
+                        statusMessage.textContent = 'Фраза "*Тут вставить шаблоны сценариев*" не найдена в промте. Текст добавлен в конец.';
+                        statusMessage.style.display = 'block';
+                        
+                        // Добавляем текст в конец промта
+                        if (currentPrompt.trim()) {
+                            promptTextarea.value = currentPrompt + '\n\n' + extractedText;
+                        } else {
+                            promptTextarea.value = extractedText;
+                        }
+                        
+                        // Скрываем сообщение через 5 секунд
+                        setTimeout(() => {
+                            statusMessage.style.display = 'none';
+                        }, 5000);
+                    }
+                } else {
+                    throw new Error(result.error || 'Не удалось извлечь текст из файла');
+                }
+            } catch (error) {
+                console.error('Ошибка при извлечении текста из шаблонов:', error);
+                const statusMessage = document.getElementById('statusMessage');
+                statusMessage.className = 'status-message error';
+                statusMessage.textContent = 'Ошибка при извлечении текста: ' + error.message;
+                statusMessage.style.display = 'block';
+            } finally {
+                // Скрываем индикатор загрузки
+                loadingIndicator.style.display = 'none';
+            }
+        });
+        
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPrompts();
+            loadTemplates();
+            loadProjectContexts();
+        });
+
+        async function loadProjectContexts() {
+            try {
+                const response = await fetch('/get-project-contexts');
+                const data = await response.json();
+                if (!data.success || !Array.isArray(data.project_contexts)) return;
+
+                const selectEl = document.getElementById('project_id');
+                if (!selectEl) return;
+
+                // Сохраняем текущий выбранный value
+                const current = selectEl.value || 'default';
+                selectEl.innerHTML = '';
+
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = 'default';
+                defaultOpt.textContent = 'default';
+                selectEl.appendChild(defaultOpt);
+
+                data.project_contexts.forEach(ctx => {
+                    const pid = ctx && ctx.project_id ? String(ctx.project_id) : null;
+                    if (!pid) return;
+                    if (pid === 'default') return;
+                    const opt = document.createElement('option');
+                    opt.value = pid;
+                    opt.textContent = pid;
+                    selectEl.appendChild(opt);
+                });
+
+                selectEl.value = current;
+            } catch (e) {
+                // без падения UI
+                console.error('Ошибка загрузки project contexts:', e);
+            }
+        }
+
+        function openPreviewModal() {
+            resultRatingInput.value = '10';
+            resultCommentInput.value = '';
+            previewModalOverlay.style.display = 'flex';
+        }
+
+        async function closePreviewModalAndRejectIfNeeded() {
+            previewModalOverlay.style.display = 'none';
+            if (lastResultToken) {
+                try {
+                    await fetch(`/reject-result/${lastResultToken}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            comment: (resultCommentInput.value || '').trim(),
+                            rating: Number(resultRatingInput.value || 1),
+                            project_id: (projectIdInput.value || 'default').trim() || 'default'
+                        })
+                    });
+                } catch (e) {
+                    // игнорируем ошибки очистки
+                } finally {
+                    lastResultToken = null;
+                    resultCommentInput.value = '';
+                }
+            }
+        }
+
+        closePreviewBtn.addEventListener('click', () => {
+            closePreviewModalAndRejectIfNeeded();
+        });
+
+        // Клик вне модалки закрывает ее
+        previewModalOverlay.addEventListener('click', (e) => {
+            if (e.target === previewModalOverlay) closePreviewModalAndRejectIfNeeded();
+        });
+
+        function renderPreviewTableFromCases(previewCases, totalCount, limit) {
+            const cases = Array.isArray(previewCases) ? previewCases : [];
+            if (cases.length === 0) {
+                previewTableContainer.innerHTML = '<p>Пустой предпросмотр.</p>';
+                return;
+            }
+
+            const table = document.createElement('table');
+            table.className = 'preview-table';
+
+            const thead = document.createElement('thead');
+            const trh = document.createElement('tr');
+            ['Name', 'Status', 'Step', 'Expected Result'].forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                trh.appendChild(th);
+            });
+            thead.appendChild(trh);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            cases.forEach(tc => {
+                const tr = document.createElement('tr');
+
+                const nameTd = document.createElement('td');
+                nameTd.textContent = String(tc?.Name || tc?.name || '');
+                tr.appendChild(nameTd);
+
+                const statusTd = document.createElement('td');
+                statusTd.textContent = String(tc?.Status || tc?.status || 'Approved');
+                tr.appendChild(statusTd);
+
+                const stepTd = document.createElement('td');
+                stepTd.textContent = String(tc?.Step || tc?.step || '');
+                stepTd.style.whiteSpace = 'pre-wrap'; // как поля выглядят: переносы/многострочность
+                tr.appendChild(stepTd);
+
+                const expTd = document.createElement('td');
+                expTd.textContent = String(tc?.['Expected Result'] || tc?.expected || tc?.expected_result || '');
+                expTd.style.whiteSpace = 'pre-wrap';
+                tr.appendChild(expTd);
+
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+
+            previewTableContainer.innerHTML = '';
+            previewTableContainer.appendChild(table);
+
+            const total = Number(totalCount || cases.length);
+            const lim = Number(limit || cases.length);
+            previewInfo.textContent = total > lim
+                ? `Показан предпросмотр: ${lim} из ${total} строк. Если всё ок — нажмите "ОК" для скачивания.`
+                : `Показан предпросмотр: ${total} строк. Если всё ок — нажмите "ОК" для скачивания.`;
+        }
+
+        function appendQualityInfo(result) {
+            const quality = Number(result.quality_score || 0);
+            const issues = (result.quality_issues || []).join(' | ') || 'нет';
+            const recs = (result.recommendations || []).join(' | ') || 'нет';
+            const projectContext = result.project_context || {};
+            const style = projectContext.preferred_style || 'Traditional';
+
+            const qualityDiv = document.createElement('div');
+            qualityDiv.style.marginTop = '8px';
+            qualityDiv.style.fontSize = '13px';
+            qualityDiv.style.color = '#222';
+            qualityDiv.innerHTML = `
+                <div><strong>Quality score:</strong> ${quality}/100</div>
+                <div><strong>Стиль проекта:</strong> ${style}</div>
+                <div><strong>Проблемы:</strong> ${issues}</div>
+                <div><strong>Рекомендации:</strong> ${recs}</div>
+            `;
+            previewInfo.appendChild(qualityDiv);
+        }
+        
+        // Обработка отправки формы
+        document.getElementById('documentForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); // Предотвращаем стандартную отправку формы
+            
+            const submitButton = document.getElementById('submitButton');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const statusMessage = document.getElementById('statusMessage');
+            const form = document.getElementById('documentForm');
+            
+            // Показать индикатор загрузки
+            loadingIndicator.style.display = 'block';
+            statusMessage.style.display = 'none';
+            submitButton.disabled = true;
+            submitButton.textContent = 'Обработка...';
+            
+            // Сброс сообщений об ошибках
+            statusMessage.className = 'status-message';
+            
+            try {
+                // Создаем FormData из формы
+                const formData = new FormData(form);
+                
+                // Отправляем запрос
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                // Проверяем успешность ответа
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Неизвестная ошибка' }));
+                    throw new Error(errorData.error || `Ошибка ${response.status}`);
+                }
+
+                const result = await response.json();
+                if (!result.success || !result.token) {
+                    throw new Error(result.error || 'Не удалось получить результат');
+                }
+
+                lastResultToken = result.token;
+                lastDownloadFilename = result.download_filename || 'test_cases.csv';
+                renderPreviewTableFromCases(result.preview_test_cases || [], result.preview_total_count, result.preview_limit);
+                appendQualityInfo(result);
+                openPreviewModal();
+                
+            } catch (error) {
+                console.error('Ошибка при обработке:', error);
+                statusMessage.className = 'status-message error';
+                statusMessage.textContent = 'Ошибка: ' + error.message;
+                statusMessage.style.display = 'block';
+            } finally {
+                // Восстанавливаем состояние кнопки и скрываем индикатор
+                submitButton.disabled = false;
+                submitButton.textContent = 'Отправить на обработку нейросетью Леопольд';
+                loadingIndicator.style.display = 'none';
+            }
+        });
+
+        // Подтверждение результата: фиксируем для обучения и скачиваем
+        confirmResultBtn.addEventListener('click', async () => {
+            if (!lastResultToken) return;
+            confirmResultBtn.disabled = true;
+            rejectResultBtn.disabled = true;
+            try {
+                const rating = Number(resultRatingInput.value || 10);
+                const comment = (resultCommentInput.value || '').trim();
+                const resp = await fetch(`/confirm-result/${lastResultToken}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        rating,
+                        comment,
+                        project_id: (projectIdInput.value || 'default').trim() || 'default'
+                    })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.error || 'Не удалось подтвердить результат');
+                }
+
+                // Скачиваем CSV
+                const downloadResp = await fetch(`/download-result/${lastResultToken}`);
+                if (!downloadResp.ok) {
+                    const err = await downloadResp.json().catch(() => ({}));
+                    throw new Error(err.error || 'Не удалось скачать CSV');
+                }
+                const blob = await downloadResp.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = lastDownloadFilename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Сбрасываем file-поля для следующей отправки
+                requirementsFileInput.value = '';
+                templatesFileInput.value = '';
+
+                previewModalOverlay.style.display = 'none';
+                lastResultToken = null;
+                resultCommentInput.value = '';
+            } catch (e) {
+                alert('Ошибка: ' + e.message);
+            } finally {
+                confirmResultBtn.disabled = false;
+                rejectResultBtn.disabled = false;
+            }
+        });
+
+        // Отклонение результата: ничего не сохраняем и не скачиваем
+        rejectResultBtn.addEventListener('click', async () => {
+            if (!lastResultToken) {
+                previewModalOverlay.style.display = 'none';
+                return;
+            }
+            rejectResultBtn.disabled = true;
+            confirmResultBtn.disabled = true;
+            try {
+                const comment = (resultCommentInput.value || '').trim();
+                const rating = Number(resultRatingInput.value || 1);
+                await fetch(`/reject-result/${lastResultToken}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        comment,
+                        rating,
+                        project_id: (projectIdInput.value || 'default').trim() || 'default'
+                    })
+                });
+                previewModalOverlay.style.display = 'none';
+                lastResultToken = null;
+                resultCommentInput.value = '';
+            } finally {
+                rejectResultBtn.disabled = false;
+                confirmResultBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

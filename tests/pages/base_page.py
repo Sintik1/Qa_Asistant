@@ -14,7 +14,7 @@ class BasePage:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
 
-    def open(self, path: str = "/") -> "BasePage":
+    def open(self, path: str = "/") -> BasePage:
         self.driver.get(f"{self.base_url}{path}")
         return self
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QA Assistant{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app_nav.css') }}?v=2">
+</head>
+<body>
+  {% if email is defined %}
+  <header>
+    <div class="brand">
+      <h1>QA Assistant</h1>
+      <p>Помощник для QA-инженера</p>
+    </div>
+    <nav class="nav" id="app-nav">
+      <a id="nav-home" href="{{ url_for('ui.home') }}">Генерация</a>
+      <a id="nav-chat" href="{{ url_for('ui.chat_page') }}">Чат</a>
+      <a id="nav-logs" href="{{ url_for('ui.logs_page') }}">Анализ логов</a>
+      <a id="nav-settings" href="{{ url_for('ui.settings_page') }}">Настройки</a>
+      <span class="muted">{{ email }}</span>
+      <form method="post" action="{{ url_for('ui.logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Выйти</button>
+      </form>
+    </nav>
+  </header>
+  {% endif %}
+  <main id="content">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

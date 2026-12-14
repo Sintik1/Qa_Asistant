@@ -338,9 +338,12 @@ flask --app wsgi run -p 5001
 cd qa-assistant && npm install && npm run dev
 # http://127.0.0.1:5173  →  /auth → регистрация/вход → генерация
 
-# Либо оба процесса одной командой после venv и npm install:
+# Либо интерфейс и API одной командой. Node не нужен:
 python run.py
+# http://127.0.0.1:5001/login
 ```
+
+Страницы `templates/` (вход, генерация, чат, анализ логов, настройки) отдаёт Flask. Каталог `qa-assistant/` — прежний React-интерфейс, для `python run.py` он не требуется ([#59](https://github.com/Sintik1/Qa_Asistant/issues/59)).
 
 **Проверка:** `curl -s http://127.0.0.1:5001/api/health | jq` → `persist` ≈ `supabase`, блок `.ai` заполнен.  
 **UI-only Docker:** `docker compose up --build` → http://localhost:8080 (нужен отдельно запущенный Flask + env).
@@ -459,8 +462,9 @@ Frontend → только Flask. Flask с JWT пользователя (или s
 Issue: [#27](https://github.com/Sintik1/Qa_Asistant/issues/27)
 
 **Обработка ошибок (Flask):**
-- Единый JSON + опциональный `request_id`:  
-  `{ "error": { "code", "message", "request_id" } }`
+- Единый JSON + опциональные `cause` и `request_id`:  
+  `{ "error": { "code", "message", "cause", "request_id" } }`
+- `cause` есть, когда сбой пришёл от Ollama, Leopold или другого исключения. Токены и пароли в тексте заменяются на `[скрыто]`. Страницы Flask рисуют тот же текст в блоке «Причина» ([#63](https://github.com/Sintik1/Qa_Asistant/issues/63)).
 - HTTP: **401** `UNAUTHORIZED`, **403** `FORBIDDEN`, **422** validation, **404**, **500** `INTERNAL_ERROR` (без stack/token leak клиенту)
 - FE: `resolveApiError` → сообщения ТЗ; 401/403 → `/auth`; `INVALID_TOKEN`/`MISSING_TOKEN` → `/settings`; сеть (`TypeError`) → `API_UNAVAILABLE`
 - Корреляция: FE шлёт `X-Request-Id`, Flask эхо в ответе и в логах
@@ -1023,6 +1027,64 @@ curl -s -X PUT http://127.0.0.1:5001/api/ai/provider \
 
 ---
 
+### 5.23. Страницы Flask вместо React ([#59](https://github.com/Sintik1/Qa_Asistant/issues/59))
+
+**Промпт:** переписать фронт на Jinja2, обычный CSS и встроенный JavaScript, без React, Vue и сборщика.
+
+**Результат:** `app/ui.py` рисует `/login`, `/`, `/chat`, `/logs`, `/settings`. Формы вызывают `DocumentService`, `GenerationService`, `RagService`, `analyze_log_text` и переключатель провайдера. Пароль проверяет Supabase Auth, JWT лежит в сессии Flask. Стили: `static/css/app_nav.css`. `python run.py` поднимает только Flask на порту 5001. JSON API `/api/*` не менялся. Каталог `qa-assistant/` в репозитории остался.
+
+Проверка: `tests/test_ui_pages.py` (4 теста). В браузере неверный пароль отвечает «Неверный email или пароль».
+
+---
+
+### 5.24. Тесты вёрстки страниц Flask ([#60](https://github.com/Sintik1/Qa_Asistant/issues/60))
+
+**Промпт:** провести полноценное тестирование новой вёрстки и переписать тесты под неё.
+
+**Результат:** контракт HTML в `tests/test_ui_pages.py` (17 тестов): общая оболочка, формы, сообщения ТЗ, таблица и CSV, экранирование, csrf. Selenium page objects смотрят id шаблонов (`requirements`, `task_name`, `nav-chat`). Фикстура сама поднимает Flask и входит через `GET /e2e-login`, этот адрес есть только в тестовом приложении. `QA_ASSISTANT_BASE_URL` по-прежнему позволяет указать уже запущенный сервер. Прогон: pytest 17, Selenium UI+security 14, в том числе ширина 390px. Меню на узком экране переносится, горизонтальной прокрутки нет.
+
+---
+
+### 5.25. Причина ошибки на странице ([#63](https://github.com/Sintik1/Qa_Asistant/issues/63))
+
+**Промпт:** отображать в интерфейсе возникающие ошибки и их причины.
+
+**Результат:** текст ТЗ остаётся в `error.message`. Рядом пишется `error.cause`: код HTTP и тело ответа, без токенов. Если в теле есть `abort trap` или «built for macOS 14», добавляется пояснение, что установленная Ollama собрана для macOS 14 и не запускается на macOS 13. Страницы входа, генерации, чата, логов и настроек показывают блок «Причина». Адрес вне `/api/` при 404 и необработанном исключении открывает `templates/error.html`. `/api/*` по-прежнему отвечает JSON.
+
+Проверка: `tests/test_ui_pages.py` — чат с `API_UNAVAILABLE` показывает «Причина» и `abort trap`; неизвестный адрес показывает «Ресурс не найден» и путь. `tests/test_rag_unit.py` — HTTP 500 эмбеддинга кладёт в `cause` текст Ollama и пояснение про macOS 14.
+
+---
+
+### 5.26. Фон и блоки промптов ([#64](https://github.com/Sintik1/Qa_Asistant/issues/64))
+
+**Промпт:** верстка не соответствует требованиям, фон не тот, отсутствуют блоки добавления промптов и шаблонов.
+
+**Результат:** фон страницы белый. Шапка — градиент `#7c3aed` → `#f97316`, подпись «Помощник для QA-инженера». На главной карточки «Управление промтами» и «Управление шаблонами»: оранжевая полоса, поля имени и текста, «Сохранить», «Использовать», «Удалить». Запись идёт в те же `prompt_library_service` и `template_library_service`, что и `/api/prompts` с `/api/scenario-templates`. «Использовать» подставляет текст в поле промпта или шаблона.
+
+Проверка: `tests/test_ui_pages.py` (20). В браузере на http://127.0.0.1:5001/ у demo.reviewer видны сохранённые промпты и шаблон «Подключение тарифа».
+
+---
+
+### 5.27. Файл сразу попадает в промпт ([#65](https://github.com/Sintik1/Qa_Asistant/issues/65))
+
+**Промпт:** исправь баг, выбрал файл и он не добавился в промпт.
+
+**Результат:** выбор файла требований или шаблона вызывает `POST /extract-text` в сессии страницы. Ответ содержит готовый `prompt`. Пустое поле заполняется текстом файла. Маркер «*Тут текст требований*» или маркер шаблона заменяется. Если маркера нет, текст добавляется в промпт. Файл шаблона дополнительно попадает в поле «Текст шаблона». Ошибка чтения остаётся на странице.
+
+Проверка: `tests/test_ui_pages.py` и `tests/test_prompt_placeholders.py`. В браузере выбор `crm.md` вставил в промпт `# Requirement` и «Empty prompt gets the file.»
+
+---
+
+### 5.28. Шаблон не затирает промпт ([#66](https://github.com/Sintik1/Qa_Asistant/issues/66))
+
+**Промпт:** при добавлении шаблона в промпт весь промпт затирается.
+
+**Результат:** «Использовать» у шаблона вызывает `POST /apply-template` и не перезагружает страницу. Маркер шаблона заменяется текстом шаблона, остальной промпт остаётся. Если маркера нет, шаблон дописывается в конец. Поле «Текст шаблона» тоже заполняется.
+
+Проверка: промпт «Инструкция / Проверить тариф» после шаблона «1. Открыть карточку» начинается с инструкции и содержит оба текста. Pytest: `tests/test_ui_pages.py`, `tests/test_prompt_placeholders.py` (32).
+
+---
+
 ## 6. Журнал шагов ДЗ
 
 | Шаг ДЗ | Тема | Issue | Статус | Примечание |
@@ -1064,7 +1126,15 @@ curl -s -X PUT http://127.0.0.1:5001/api/ai/provider \
 | — | Маркер требований в промпте | [#56](https://github.com/Sintik1/Qa_Asistant/issues/56) | done (awaiting OK) | длинный файл больше не режется лимитом 20 000; → §5.21 |
 | — | Leopold chatMulti | [#57](https://github.com/Sintik1/Qa_Asistant/issues/57) | done (awaiting OK) | вариант B: Qwen3 + `user_message`; URL `lleopold/chatMulti`; → §5.22 |
 | — | Один скрипт локального запуска | [#58](https://github.com/Sintik1/Qa_Asistant/issues/58) | done (awaiting OK) | `python run.py`: Flask 5001 + Vite 5173; → §2.4 |
+| — | Страницы Flask вместо React | [#59](https://github.com/Sintik1/Qa_Asistant/issues/59) | done (awaiting OK) | Jinja2, без npm; `run.py` только Flask; → §5.23 |
+| — | Тесты вёрстки Flask | [#60](https://github.com/Sintik1/Qa_Asistant/issues/60) | done (awaiting OK) | pytest 17, Selenium 14, ширина 390px; → §5.24 |
+| — | Полный регресс | [#61](https://github.com/Sintik1/Qa_Asistant/issues/61) | done (awaiting OK) | Pytest 191, Vitest 108, build pass; `ruff format` в 5 файлах |
+| — | Чат 500 из-за Ollama | [#62](https://github.com/Sintik1/Qa_Asistant/issues/62) | done (awaiting OK) | llama-server macOS 14 на macOS 13; ошибка остаётся на странице |
+| — | Причина ошибки в интерфейсе | [#63](https://github.com/Sintik1/Qa_Asistant/issues/63) | done (awaiting OK) | блок «Причина» и `error.cause`; → §5.25 |
+| — | Фон и блоки промптов/шаблонов | [#64](https://github.com/Sintik1/Qa_Asistant/issues/64) | done (awaiting OK) | белый фон, градиент шапки, карточки библиотеки; → §5.26 |
+| — | Файл не попадает в промпт | [#65](https://github.com/Sintik1/Qa_Asistant/issues/65) | done (awaiting OK) | `POST /extract-text` вставляет текст сразу; → §5.27 |
+| — | Шаблон затирает промпт | [#66](https://github.com/Sintik1/Qa_Asistant/issues/66) | done (awaiting OK) | шаблон дописывается в конец или заменяет маркер; → §5.28 |
 
 ---
 
-_Последнее обновление: 2026-11-25 — Leopold `chatMulti`, модель Qwen3, подставляемые поля промпта сохранены [#57](https://github.com/Sintik1/Qa_Asistant/issues/57)._
+_Последнее обновление: 2026-12-09 — шаблон не затирает промпт [#66](https://github.com/Sintik1/Qa_Asistant/issues/66)._

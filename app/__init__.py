@@ -5,12 +5,14 @@ from __future__ import annotations
 import os
 import time
 import uuid
+from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, render_template, request, session
 from flask_cors import CORS
 
 from app.auth import verify_supabase_access_token
+from core.error_cause import describe_upstream_error
 from core.errors import AppError, ForbiddenError, UnauthorizedError
 from core.library_service import LibraryService
 from core.messages import ERROR_MESSAGES
@@ -100,9 +102,16 @@ def _cors_origins() -> list[str]:
     return [o.strip() for o in raw.split(",") if o.strip()]
 
 
-def _error_body(code: str, status_code: int, message: str | None = None) -> dict:
+def _error_body(
+    code: str,
+    status_code: int,
+    message: str | None = None,
+    cause: str | None = None,
+) -> dict:
     msg = message or ERROR_MESSAGES.get(code, ERROR_MESSAGES["INTERNAL_ERROR"])
     body: dict = {"error": {"code": code, "message": msg}}
+    if cause:
+        body["error"]["cause"] = cause
     request_id = getattr(g, "request_id", None)
     if request_id:
         body["error"]["request_id"] = request_id
@@ -148,10 +157,47 @@ def _build_repositories(
     )
 
 
+def _wants_html_error() -> bool:
+    return not request.path.startswith("/api/")
+
+
+def _render_page_error(message: str, cause: str | None, status: int):
+    email = getattr(g, "user_email", None) or session.get("email")
+    return render_template("error.html", error=message, cause=cause, email=email), status
+
+
+def _load_page_user(testing: bool) -> None:
+    """HTML pages use the Flask session. API routes keep the Bearer header."""
+    token = str(session.get("access_token") or "").strip()
+    if token:
+        try:
+            user = verify_supabase_access_token(token)
+        except UnauthorizedError:
+            session.clear()
+            return
+        g.user_id = user.user_id
+        g.access_token = token
+        g.user_email = user.email
+        return
+    if testing and session.get("user_id"):
+        g.user_id = str(session.get("user_id"))
+        g.user_email = session.get("email")
+
+
 def create_app(testing: bool = False) -> Flask:
     load_dotenv()
-    app = Flask(__name__)
+    root = Path(__file__).resolve().parents[1]
+    app = Flask(
+        __name__,
+        template_folder=str(root / "templates"),
+        static_folder=str(root / "static"),
+    )
     app.config["TESTING"] = testing
+    app.secret_key = (
+        os.getenv("FLASK_SECRET_KEY", "").strip()
+        or os.getenv("SUPABASE_JWT_SECRET", "").strip()
+        or ("test-secret" if testing else "dev-ui-session")
+    )
     logger = configure_logging(testing=testing)
     app.extensions["logger"] = logger
 
@@ -239,9 +285,11 @@ def create_app(testing: bool = False) -> Flask:
 
     from app.oauth_routes import oauth_bp
     from app.routes import api_bp
+    from app.ui import ui_bp
 
     app.register_blueprint(api_bp)
     app.register_blueprint(oauth_bp)
+    app.register_blueprint(ui_bp)
 
     @app.before_request
     def bind_request_context() -> None:
@@ -256,6 +304,7 @@ def create_app(testing: bool = False) -> Flask:
         if request.method == "OPTIONS":
             return
         if not request.path.startswith("/api/"):
+            _load_page_user(testing)
             return
         if request.path in PUBLIC_API_PATHS:
             return
@@ -339,7 +388,10 @@ def create_app(testing: bool = False) -> Flask:
                 "error_code": exc.code,
             },
         )
-        return jsonify(_error_body(exc.code, exc.status_code, exc.message)), exc.status_code
+        payload = _error_body(exc.code, exc.status_code, exc.message, exc.cause)
+        if _wants_html_error():
+            return _render_page_error(exc.message or "", exc.cause, exc.status_code)
+        return jsonify(payload), exc.status_code
 
     @app.errorhandler(404)
     def handle_404(_exc):
@@ -355,6 +407,8 @@ def create_app(testing: bool = False) -> Flask:
                 "error_code": "NOT_FOUND",
             },
         )
+        if _wants_html_error():
+            return _render_page_error(ERROR_MESSAGES["NOT_FOUND"], request.path, 404)
         return jsonify(_error_body("NOT_FOUND", 404)), 404
 
     @app.errorhandler(403)
@@ -385,7 +439,10 @@ def create_app(testing: bool = False) -> Flask:
         )
         if app.config.get("TESTING"):
             raise
-        return jsonify(_error_body("INTERNAL_ERROR", 500)), 500
+        cause = describe_upstream_error(exc)
+        if _wants_html_error():
+            return _render_page_error(ERROR_MESSAGES["INTERNAL_ERROR"], cause, 500)
+        return jsonify(_error_body("INTERNAL_ERROR", 500, cause=cause)), 500
 
     if testing:
 

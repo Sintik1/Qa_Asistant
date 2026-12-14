@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #8A2BE2 0%, #4B0082 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            width: 100%;
+            max-width: 520px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            padding: 22px 26px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 26px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+
+        input[type="email"], input[type="password"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="email"]:hover, input[type="password"]:hover {
+            border-color: #8A2BE2;
+        }
+
+        input[type="email"]:focus, input[type="password"]:focus {
+            outline: none;
+            border-color: #FF8C00;
+            box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+        }
+
+        .input-invalid {
+            border-color: #F44336 !important;
+            box-shadow: 0 0 0 2px rgba(244, 67, 54, 0.12) !important;
+        }
+
+        .field-error {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #C62828;
+            display: none;
+        }
+
+        .status-message {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .success {
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #4CAF50;
+        }
+
+        .error {
+            background-color: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #F44336;
+        }
+
+        .submit-button {
+            background: linear-gradient(to right, #8A2BE2, #FF8C00);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3);
+            margin-top: 8px;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(138, 43, 226, 0.35);
+        }
+
+        .submit-button:disabled {
+            background: #CCCCCC;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .helper-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .link {
+            color: #8A2BE2;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        .attempts {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .captcha-row {
+            display: none;
+            gap: 10px;
+            align-items: center;
+            background: #F8F8FF;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .captcha-row.visible {
+            display: flex;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px 0 2px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF8C00;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info {
+            background: #F8F8FF;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.35;
+            margin-bottom: 16px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .footer a {
+            color: #8A2BE2;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" data-test-id="login.container">
+        <div class="header" data-test-id="login.header">
+            <h1 data-test-id="login.title">Вход</h1>
+        </div>
+
+        <div class="content" data-test-id="login.content">
+            <form id="loginForm" novalidate data-test-id="login.form">
+                <div class="form-group" data-test-id="login.field.email">
+                    <label for="email" data-test-id="login.label.email">Email *</label>
+                    <input type="email" id="email" autocomplete="email" required placeholder="name@example.com" data-test-id="login.input.email">
+                    <div class="field-error" id="emailError" data-test-id="login.error.email"></div>
+                </div>
+
+                <div class="form-group" data-test-id="login.field.password">
+                    <label for="password" data-test-id="login.label.password">Пароль *</label>
+                    <input type="password" id="password" autocomplete="current-password" required placeholder="••••••••" data-test-id="login.input.password">
+                    <div class="field-error" id="passwordError" data-test-id="login.error.password"></div>
+                    <div class="helper-row">
+                        <a href="#" class="link" id="forgotPasswordLink" data-test-id="login.link.forgotPassword">Забыли пароль?</a>
+                        <div class="attempts" id="attemptsInfo" data-test-id="login.attempts"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" data-test-id="login.field.captcha">
+                    <div class="captcha-row" id="captchaRow" data-test-id="login.captcha.row">
+                        <input type="checkbox" id="captchaCheck" data-test-id="login.input.captchaCheck">
+                        <div style="font-size: 14px; color:#333;" data-test-id="login.captcha.label">Я не робот</div>
+                    </div>
+                    <div class="field-error" id="captchaError" data-test-id="login.error.captcha"></div>
+                </div>
+
+                <div id="loadingIndicator" class="loading" data-test-id="login.loading">
+                    <div class="spinner" data-test-id="login.loading.spinner"></div>
+                    <div style="font-size: 13px; color:#333;" data-test-id="login.loading.text">Вход...</div>
+                </div>
+
+                <div id="statusMessage" class="status-message" data-test-id="login.status"></div>
+
+                <button type="submit" id="submitButton" class="submit-button" data-test-id="login.submit">Войти</button>
+            </form>
+
+            <div class="info" id="currentUserInfo" style="display:none;" data-test-id="login.info.currentUser"></div>
+        </div>
+
+        <div class="footer" data-test-id="login.footer">
+            Нет аккаунта? <a href="/register" data-test-id="login.link.register">Зарегистрироваться</a>
+        </div>
+    </div>
+
+    <script>
+        const USERS_LS_KEY = 'users';
+        const CURRENT_USER_LS_KEY = 'currentUser';
+        const LOGIN_ATTEMPTS_KEY = 'loginAttemptsRemaining';
+        const LOGIN_SHOW_ATTEMPTS_KEY = 'loginShowAttempts';
+        const MAX_ATTEMPTS = 5;
+
+        const form = document.getElementById('loginForm');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const submitButton = document.getElementById('submitButton');
+
+        const emailError = document.getElementById('emailError');
+        const passwordError = document.getElementById('passwordError');
+        const captchaError = document.getElementById('captchaError');
+        const statusMessage = document.getElementById('statusMessage');
+        const attemptsInfo = document.getElementById('attemptsInfo');
+        const captchaRow = document.getElementById('captchaRow');
+        const captchaCheck = document.getElementById('captchaCheck');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+
+        function normalizeEmail(email) {
+            return String(email || '').trim().toLowerCase();
+        }
+
+        function isValidEmailFormat(email) {
+            const v = String(email || '').trim();
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        }
+
+        function validatePassword(password) {
+            const v = String(password || '');
+            if (v.length < 8) return 'Пароль должен быть минимум 8 символов.';
+            if (!/[A-ZА-Я]/.test(v)) return 'Пароль должен содержать заглавную букву.';
+            if (!/[a-zа-я]/.test(v)) return 'Пароль должен содержать строчную букву.';
+            if (!/[0-9]/.test(v)) return 'Пароль должен содержать цифру.';
+            if (!/[ !"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/.test(v)) return 'Пароль должен содержать спецсимвол.';
+            return null;
+        }
+
+        function readUsersFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(USERS_LS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function showFieldError(el, msg) {
+            el.textContent = msg;
+            el.style.display = msg ? 'block' : 'none';
+        }
+
+        function showStatus(type, text) {
+            statusMessage.className = 'status-message ' + (type === 'success' ? 'success' : 'error');
+            statusMessage.textContent = text;
+            statusMessage.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusMessage.style.display = 'none';
+            statusMessage.textContent = '';
+        }
+
+        function setLoading(isLoading) {
+            loadingIndicator.style.display = isLoading ? 'block' : 'none';
+            submitButton.disabled = isLoading;
+            submitButton.textContent = isLoading ? 'Вход...' : 'Войти';
+        }
+
+        function getAttemptsRemaining() {
+            const raw = localStorage.getItem(LOGIN_ATTEMPTS_KEY);
+            const n = Number(raw);
+            if (Number.isFinite(n) && n >= 0 && n <= MAX_ATTEMPTS) return n;
+            localStorage.setItem(LOGIN_ATTEMPTS_KEY, String(MAX_ATTEMPTS));
+            return MAX_ATTEMPTS;
+        }
+
+        function setAttemptsRemaining(n) {
+            const v = Math.max(0, Math.min(MAX_ATTEMPTS, Number(n) || 0));
+            localStorage.setItem(LOGIN_ATTEMPTS_KEY, String(v));
+        }
+
+        function getShowAttempts() {
+            return localStorage.getItem(LOGIN_SHOW_ATTEMPTS_KEY) === '1';
+        }
+
+        function setShowAttempts(v) {
+            localStorage.setItem(LOGIN_SHOW_ATTEMPTS_KEY, v ? '1' : '0');
+        }
+
+        function renderAttemptsUi() {
+            const showAttempts = getShowAttempts();
+            const attempts = getAttemptsRemaining();
+
+            // Счетчик показываем только после НЕверного входа.
+            attemptsInfo.textContent = showAttempts ? `Попыток для входа осталось: ${attempts}` : '';
+            attemptsInfo.style.display = showAttempts ? 'block' : 'none';
+
+            // "Я не робот" показываем только когда попытки == 0
+            if (showAttempts && attempts === 0) {
+                captchaRow.classList.add('visible');
+            } else {
+                captchaRow.classList.remove('visible');
+                captchaCheck.checked = false;
+                showFieldError(captchaError, '');
+            }
+        }
+
+        function setInvalid(el, isInvalid) {
+            if (!el) return;
+            el.classList.toggle('input-invalid', Boolean(isInvalid));
+        }
+
+        function clearErrors() {
+            showFieldError(emailError, '');
+            showFieldError(passwordError, '');
+            showFieldError(captchaError, '');
+            setInvalid(emailInput, false);
+            setInvalid(passwordInput, false);
+        }
+
+        captchaCheck.addEventListener('change', () => {
+            if (captchaCheck.checked) {
+                setAttemptsRemaining(MAX_ATTEMPTS);
+                setShowAttempts(false);
+                renderAttemptsUi();
+                showStatus('success', 'Проверка пройдена. Попытки входа восстановлены.');
+            }
+        });
+
+        forgotPasswordLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            alert('Восстановление пароля будет добавлено позже (MVP).');
+        });
+
+        const el = document.getElementById('currentUserInfo');
+        try {
+            const raw = localStorage.getItem(CURRENT_USER_LS_KEY);
+            const u = raw ? JSON.parse(raw) : null;
+            if (u && u.email) {
+                el.style.display = 'block';
+                const name = [u.firstName, u.lastName].filter(Boolean).join(' ');
+                el.innerHTML = `Последняя регистрация: <strong>${u.email}</strong>${name ? ` (${name})` : ''}`;
+            }
+        } catch (_) {}
+
+        // На старте не показываем счетчик/капчу, даже если в storage осталось 0.
+        // Они появляются только после неверного входа.
+        renderAttemptsUi();
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideStatus();
+            clearErrors();
+
+            const attempts = getAttemptsRemaining();
+            if (getShowAttempts() && attempts === 0 && !captchaCheck.checked) {
+                showFieldError(captchaError, 'Пожалуйста, подтвердите “Я не робот”, чтобы получить ещё попытки.');
+                renderAttemptsUi();
+                return;
+            }
+
+            const email = emailInput.value;
+            const password = passwordInput.value;
+
+            let ok = true;
+            const missing = [];
+
+            if (!String(email || '').trim()) missing.push('email');
+            if (!String(password || '').trim()) missing.push('password');
+
+            if (missing.length > 0) {
+                showStatus('error', 'Обязательные поля не заполнены');
+                if (missing.includes('email')) {
+                    setInvalid(emailInput, true);
+                    showFieldError(emailError, 'Введите email.');
+                }
+                if (missing.includes('password')) {
+                    setInvalid(passwordInput, true);
+                    showFieldError(passwordError, 'Введите пароль.');
+                }
+                return;
+            }
+
+            if (!isValidEmailFormat(email)) {
+                setInvalid(emailInput, true);
+                showFieldError(emailError, 'Неверный формат email.');
+                ok = false;
+            }
+
+            const pwdErr = validatePassword(password);
+            if (pwdErr) {
+                setInvalid(passwordInput, true);
+                showFieldError(passwordError, pwdErr);
+                ok = false;
+            }
+
+            if (!ok) return;
+
+            setLoading(true);
+            try {
+                const users = readUsersFromLocalStorage();
+                const u = users.find(x => normalizeEmail(x?.email) === normalizeEmail(email));
+                const storedPwd = u && typeof u.password === 'string' ? u.password : null;
+
+                const isAuthOk = Boolean(u) && storedPwd !== null && storedPwd === password;
+
+                if (!isAuthOk) {
+                    // Требуемая логика:
+                    // 1) первый неверный вход -> показываем ошибку и счетчик "5"
+                    // 2) каждый следующий неверный вход -> уменьшаем на 1
+                    if (!getShowAttempts()) {
+                        setShowAttempts(true);
+                        setAttemptsRemaining(MAX_ATTEMPTS);
+                        renderAttemptsUi();
+                        showStatus('error', `Неверные логин или пароль. Попыток для входа осталось: ${MAX_ATTEMPTS}`);
+                        return;
+                    }
+
+                    const next = Math.max(0, getAttemptsRemaining() - 1);
+                    setAttemptsRemaining(next);
+                    renderAttemptsUi();
+                    showStatus('error', `Неверные логин или пароль. Попыток для входа осталось: ${next}`);
+                    return;
+                }
+
+                localStorage.setItem(CURRENT_USER_LS_KEY, JSON.stringify({
+                    email: u.email,
+                    firstName: u.firstName || '',
+                    lastName: u.lastName || '',
+                    loggedInAt: new Date().toISOString()
+                }));
+
+                setAttemptsRemaining(MAX_ATTEMPTS);
+                setShowAttempts(false);
+                renderAttemptsUi();
+                showStatus('success', 'Вход выполнен успешно. Переходим…');
+                setTimeout(() => {
+                    window.location.href = '/process-ui';
+                }, 700);
+            } finally {
+                setLoading(false);
+            }
+        });
+    </script>
+</body>
+</html>
+

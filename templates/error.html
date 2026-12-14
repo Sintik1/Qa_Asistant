@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка — QA Assistant{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Ошибка</h1>
+  {% include "partials/error_alert.html" %}
+  <p><a href="{{ url_for('ui.home') }}">На главную</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Настройки — QA Assistant{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Настройки</h1>
+  {% if message %}<p class="ok" role="status">{{ message }}</p>{% endif %}
+  {% include "partials/error_alert.html" %}
+  <p>Модель сейчас: <strong>{{ provider or "не задана" }}</strong> / {{ model }}</p>
+  <form method="post" action="{{ url_for('ui.settings_submit') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="provider">
+    <label for="provider">Провайдер</label>
+    <select id="provider" name="provider">
+      <option value="leopold" {% if provider == "leopold" %}selected{% endif %}>leopold</option>
+      <option value="ollama" {% if provider == "ollama" %}selected{% endif %}>ollama</option>
+    </select>
+    <p><button type="submit">Переключить</button></p>
+  </form>
+  <form method="post" action="{{ url_for('ui.settings_submit') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="token">
+    <label>
+      <input type="checkbox" name="has_api_token" value="1" {% if settings.has_api_token %}checked{% endif %}>
+      Токен на сервере настроен
+    </label>
+    <p class="muted">Само значение токена в браузер не попадает. Его пишут в <code>.env</code>.</p>
+    <p><button type="submit">Сохранить флаг</button></p>
+  </form>
+</section>
+{% endblock %}

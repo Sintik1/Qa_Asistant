@@ -12,6 +12,9 @@ from typing import Protocol
 
 import httpx
 
+from core.error_cause import describe_upstream_error
+from core.errors import AppError
+
 DEFAULT_DIMS = 768
 OLLAMA_EMBED_URL = "http://localhost:11434/api/embeddings"
 OLLAMA_DEFAULT_MODEL = "nomic-embed-text"
@@ -133,13 +136,24 @@ class OllamaEmbeddingClient:
 
     def embed(self, text: str) -> list[float]:
         payload = {"model": self.settings.model, "prompt": text or " "}
-        with httpx.Client(timeout=self.settings.timeout_sec) as client:
-            response = client.post(self.settings.api_url, json=payload)
-        response.raise_for_status()
+        try:
+            with httpx.Client(timeout=self.settings.timeout_sec) as client:
+                response = client.post(self.settings.api_url, json=payload)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise AppError(
+                code="API_UNAVAILABLE",
+                status_code=502,
+                cause=describe_upstream_error(exc),
+            ) from exc
         data = response.json()
         vec = data.get("embedding") or []
         if not vec:
-            raise RuntimeError("Empty embedding from Ollama")
+            raise AppError(
+                code="API_EMPTY",
+                status_code=502,
+                cause="Ollama вернула пустой вектор эмбеддинга.",
+            )
         if len(vec) != self.settings.dims:
             # Pad / trim to configured dims so pgvector column stays consistent.
             if len(vec) < self.settings.dims:

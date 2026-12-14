@@ -1,4 +1,4 @@
-"""Home page Page Object — Fluent API."""
+"""Home page Page Object for the Flask templates."""
 
 from __future__ import annotations
 
@@ -12,57 +12,53 @@ from .base_page import BasePage
 
 
 class HomePage(BasePage):
-    REQUIREMENTS = (By.ID, "requirements-file")
-    TEMPLATES = (By.ID, "templates-file")
-    TASK_NAME = (By.ID, "task-name")
+    REQUIREMENTS = (By.ID, "requirements")
+    TEMPLATE_FILE = (By.ID, "template_file")
+    TASK_NAME = (By.ID, "task_name")
     PROMPT = (By.ID, "prompt")
-    GENERATE = (
-        By.XPATH,
-        "//button[@type='submit' and contains(., 'Генерировать тест-кейсы')]",
-    )
+    GENERATE = (By.XPATH, "//button[@type='submit' and contains(., 'Сгенерировать')]")
     ALERT = (By.CSS_SELECTOR, "[role='alert']")
-    DOWNLOAD_CSV = (By.XPATH, "//button[contains(., 'Скачать CSV')]")
-    NAV_SETTINGS = (By.LINK_TEXT, "Настройки")
-    FILE_PREVIEW = (
-        By.XPATH,
-        "//label[@for='requirements-file']/following-sibling::p[1]",
-    )
+    DOWNLOAD_CSV = (By.ID, "download-csv")
+    NAV_SETTINGS = (By.ID, "nav-settings")
+    NAV_CHAT = (By.ID, "nav-chat")
+    NAV = (By.ID, "app-nav")
 
-    def open_home(self) -> "HomePage":
+    def open_home(self) -> HomePage:
         self.open("/")
         self.wait_visible(self.TASK_NAME)
         return self
 
-    def go_to_settings(self) -> "HomePage":
+    def go_to_settings(self) -> HomePage:
         self.wait_clickable(self.NAV_SETTINGS).click()
         return self
 
-    def upload_requirements(self, path: Path) -> "HomePage":
+    def upload_requirements(self, path: Path) -> HomePage:
         self.wait_visible(self.REQUIREMENTS).send_keys(str(path.resolve()))
         return self
 
-    def set_task_name(self, value: str) -> "HomePage":
+    def set_task_name(self, value: str) -> HomePage:
         self.fill(self.TASK_NAME, value)
         return self
 
-    def set_prompt(self, value: str) -> "HomePage":
+    def set_prompt(self, value: str) -> HomePage:
         self.fill(self.PROMPT, value)
         return self
 
-    def generate(self) -> "HomePage":
+    def generate(self) -> HomePage:
         self.wait_clickable(self.GENERATE).click()
         return self
 
-    def expect_alert_contains(self, text: str) -> "HomePage":
+    def expect_alert_contains(self, text: str) -> HomePage:
         self.wait_text(self.ALERT, text)
         return self
 
-    def expect_file_preview_contains(self, text: str) -> "HomePage":
-        self.wait_text(self.FILE_PREVIEW, text)
+    def expect_file_selected(self, name: str) -> HomePage:
+        value = self.wait_visible(self.REQUIREMENTS).get_attribute("value") or ""
+        assert name in value
         return self
 
-    def expect_results(self) -> "HomePage":
-        WebDriverWait(self.driver, 120).until(
+    def expect_results(self) -> HomePage:
+        WebDriverWait(self.driver, 30).until(
             EC.presence_of_element_located(self.DOWNLOAD_CSV),
         )
         return self

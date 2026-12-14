@@ -166,13 +166,21 @@ ollama serve
 flask --app wsgi run -p 5001
 ```
 
+Интерфейс открывается на том же порту, Node не нужен:
+
+```bash
+python run.py
+```
+
+Браузер: **http://127.0.0.1:5001/login** — вход, генерация, чат, анализ логов, настройки.
+
 Проверка: http://127.0.0.1:5001/api/health  
 Ожидание: `"status":"ok"`, `"api":"qa-assistant"`, `"persist":"supabase"` (при настроенных ключах), блоки `"ai"` и `"checks"`.  
 Мониторинг: [`docs/UPTIME_SETUP.md`](docs/UPTIME_SETUP.md) (UptimeRobot + `scripts/watch_health.py`).  
 Логирование: [`docs/LOGGING.md`](docs/LOGGING.md) (JSON + AI scenarios `tools/analyze_logs.py`).  
 Интеграции QA (шаг 8): [`docs/INTEGRATIONS_QA_STEP8.md`](docs/INTEGRATIONS_QA_STEP8.md).
 
-### 3. Frontend (Vite)
+### 3. Каталог `qa-assistant` (React, для запуска не нужен)
 
 ```bash
 cd qa-assistant

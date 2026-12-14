@@ -1,0 +1,8 @@
+{% if error %}
+<div class="error-box" role="alert" id="page-error">
+  <p class="error">{{ error }}</p>
+  {% if cause %}
+  <p class="error-cause"><strong>Причина.</strong> {{ cause }}</p>
+  {% endif %}
+</div>
+{% endif %}
